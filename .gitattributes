@@ -1,0 +1,11 @@
+/.env export-ignore
+/app export-ignore
+/builds export-ignore
+/composer.lock export-ignore
+/env export-ignore
+/phpunit.dist.xml export-ignore
+/preload.php export-ignore
+/public export-ignore
+/spark export-ignore
+/tests export-ignore
+/writable export-ignore

@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AuditLog\Config;
+
+use CodeIgniter\Config\BaseConfig;
+use Closure;
+
+class AuditLog extends BaseConfig
+{
+    public string $tableName = 'audit_logs';
+
+    /**
+     * @var list<string>
+     */
+    public array $enabledActions = ['create', 'read', 'update', 'delete', 'revert'];
+
+    /**
+     * @var list<string>
+     */
+    public array $ignoredTables = ['audit_logs'];
+
+    /**
+     * @var list<string>
+     */
+    public array $excludedFields = [
+        'password',
+        'password_hash',
+        'password_confirmation',
+        'token',
+        'access_token',
+        'refresh_token',
+        'secret',
+        'secret_key',
+        'authorization',
+        'api_key',
+        'client_secret',
+        'private_key',
+        'remember_token',
+    ];
+
+    /**
+     * Return an array with optional `id`, `access_level`, and `roles` keys.
+     *
+     * @var Closure(): array{id?: int|string|null, access_level?: string|null, roles?: list<string>}|null
+     */
+    public ?Closure $actorResolver = null;
+}

@@ -1,0 +1,60 @@
+{
+    "name": "areski/ci4-auditlog",
+    "description": "Auditoria de ações e alterações para CodeIgniter 4",
+    "license": "MIT",
+    "type": "library",
+    "homepage": "https://github.com/areski/ci4-auditlog",
+    "keywords": [
+        "codeigniter",
+        "codeigniter4",
+        "audit",
+        "audit-log"
+    ],
+    "require": {
+        "php": "^8.2",
+        "codeigniter4/framework": "^4.7"
+    },
+    "require-dev": {
+        "codeigniter4/shield": "^1.5",
+        "codeigniter4/translations": "^4.7",
+        "fakerphp/faker": "^1.9",
+        "mikey179/vfsstream": "^1.6",
+        "phpunit/phpunit": "^10.5.16"
+    },
+    "autoload": {
+        "psr-4": {
+            "AuditLog\\": "src/"
+        },
+        "exclude-from-classmap": [
+            "**/Database/Migrations/**"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\Support\\": "tests/_support"
+        }
+    },
+    "archive": {
+        "exclude": [
+            "/.env",
+            "/app",
+            "/builds",
+            "/composer.lock",
+            "/env",
+            "/phpunit.dist.xml",
+            "/preload.php",
+            "/public",
+            "/spark",
+            "/tests",
+            "/writable"
+        ]
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}
