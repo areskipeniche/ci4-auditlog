@@ -22,37 +22,35 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 
 ### 1. Configure o nome do pacote
 
-O nome declarado atualmente em `composer.json` é `areski/ci4-auditlog`. O nome Composer tem o formato `vendor/pacote` e deve ser o nome que você pretende publicar no Packagist. Se sua conta GitHub/Packagist for outra, altere também os campos `name` e `homepage` de `composer.json` antes de publicar.
-
-Por exemplo, para a conta `SEU_USUARIO`:
+O nome declarado em `composer.json` é `areskipeniche/ci4-auditlog`, correspondente à conta `areskipeniche` no GitHub/Packagist.
 
 ```json
 {
-    "name": "SEU_USUARIO/ci4-auditlog",
-    "homepage": "https://github.com/SEU_USUARIO/ci4-auditlog"
+    "name": "areskipeniche/ci4-auditlog",
+    "homepage": "https://github.com/areskipeniche/ci4-auditlog"
 }
 ```
 
 ### 2. Crie o repositório no GitHub
 
-Crie no GitHub um repositório chamado `ci4-auditlog`. No diretório do pacote, inicialize o Git (se ainda não estiver inicializado), faça o primeiro commit e envie:
+Crie no GitHub o repositório `areskipeniche/ci4-auditlog`. No diretório do pacote, inicialize o Git (se ainda não estiver inicializado), faça o primeiro commit e envie:
 
 ```bash
 git init -b main
 git add .
 git commit -m "Initial CodeIgniter audit log package"
-git remote add origin https://github.com/SEU_USUARIO/ci4-auditlog.git
+git remote add origin https://github.com/areskipeniche/ci4-auditlog.git
 git push -u origin main
 ```
 
-Substitua `SEU_USUARIO` pela conta real. Se o repositório já tiver commits, não execute novamente `git init`; configure o remoto e envie a branch existente.
+Se o repositório já tiver commits, não execute novamente `git init`; configure o remoto e envie a branch existente.
 
 ### 3. Registre o pacote no Packagist
 
 Um repositório GitHub, sozinho, não torna automaticamente o pacote disponível com `composer require`. Para a instalação mais simples:
 
 1. Entre em [packagist.org](https://packagist.org/) e conecte sua conta GitHub.
-2. Use **Submit** e informe a URL do repositório, por exemplo `https://github.com/SEU_USUARIO/ci4-auditlog`.
+2. Use **Submit** e informe a URL `https://github.com/areskipeniche/ci4-auditlog`.
 3. Configure a integração ou o webhook do Packagist para atualizar a versão quando houver novos pushes e tags.
 4. Confirme que o nome exibido no Packagist é o mesmo campo `name` de `composer.json`.
 
@@ -66,7 +64,7 @@ git push origin v1.0.0
 Depois, um projeto poderá instalar a versão estável com:
 
 ```bash
-composer require SEU_USUARIO/ci4-auditlog:^1.0
+composer require areskipeniche/ci4-auditlog:^1.0
 ```
 
 ### Instalar direto do GitHub, sem Packagist
@@ -78,11 +76,11 @@ Também é possível declarar o repositório Git VCS no `composer.json` da aplic
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://github.com/SEU_USUARIO/ci4-auditlog"
+            "url": "https://github.com/areskipeniche/ci4-auditlog"
         }
     ],
     "require": {
-        "SEU_USUARIO/ci4-auditlog": "^1.0"
+        "areskipeniche/ci4-auditlog": "^1.0"
     }
 }
 ```
@@ -94,7 +92,7 @@ Essa opção funciona melhor com tags. Para testar uma branch ainda sem versão 
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areski/ci4-auditlog
+composer require areskipeniche/ci4-auditlog
 php spark migrate --all
 ```
 

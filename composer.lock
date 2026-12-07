@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ccc6fcbdd3ae550a06a0f2b93e5027da",
+    "content-hash": "abe80550e923c4315e74d83027940577",
     "packages": [
         {
             "name": "codeigniter4/framework",

@@ -1,9 +1,9 @@
 {
-    "name": "areski/ci4-auditlog",
+    "name": "areskipeniche/ci4-auditlog",
     "description": "Auditoria de ações e alterações para CodeIgniter 4",
     "license": "MIT",
     "type": "library",
-    "homepage": "https://github.com/areski/ci4-auditlog",
+    "homepage": "https://github.com/areskipeniche/ci4-auditlog",
     "keywords": [
         "codeigniter",
         "codeigniter4",
