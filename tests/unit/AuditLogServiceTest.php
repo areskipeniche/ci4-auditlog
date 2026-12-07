@@ -2,10 +2,14 @@
 
 use AuditLog\AuditLogService;
 use AuditLog\AuditModel;
+use AuditLog\AuditableModel;
 use AuditLog\Config\AuditLog as AuditLogConfig;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\ConnectionInterface;
+use CodeIgniter\Model;
+use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
 use CodeIgniter\Test\CIUnitTestCase;
+use Tests\Support\Models\AuditedShieldUserModel;
 
 /**
  * @internal
@@ -65,6 +69,78 @@ final class AuditLogServiceTest extends CIUnitTestCase
     {
         $this->expectException(\LogicException::class);
         $this->auditModel()->insertBatch([['name' => 'one']]);
+    }
+
+    public function testAuditableTraitPreservesExistingCallbacks(): void
+    {
+        $model = new class ($this->createMock(ConnectionInterface::class)) extends Model {
+            use AuditableModel;
+
+            protected $table        = 'products';
+            protected $afterInsert  = ['existingInsertCallback'];
+            protected $afterUpdate  = ['existingUpdateCallback'];
+            protected $afterFind    = ['existingFindCallback'];
+            protected $afterDelete  = ['existingDeleteCallback'];
+
+            protected function initialize(): void
+            {
+                parent::initialize();
+
+                $this->afterInsert[] = 'initializedInsertCallback';
+            }
+
+            /**
+             * @return array<string, list<string>>
+             */
+            public function callbacks(): array
+            {
+                return [
+                    'afterFind'    => $this->afterFind,
+                    'afterInsert'  => $this->afterInsert,
+                    'beforeUpdate' => $this->beforeUpdate,
+                    'afterUpdate'  => $this->afterUpdate,
+                    'beforeDelete' => $this->beforeDelete,
+                    'afterDelete'  => $this->afterDelete,
+                ];
+            }
+        };
+
+        $this->assertSame([
+            'afterFind'    => ['existingFindCallback', 'auditRead'],
+            'afterInsert'  => ['existingInsertCallback', 'initializedInsertCallback', 'auditCreate'],
+            'beforeUpdate' => ['captureUpdate'],
+            'afterUpdate'  => ['existingUpdateCallback', 'auditUpdate'],
+            'beforeDelete' => ['captureDelete'],
+            'afterDelete'  => ['existingDeleteCallback', 'auditDelete'],
+        ], $model->callbacks());
+    }
+
+    public function testAuditableTraitComposesWithShieldUserModel(): void
+    {
+        $this->assertTrue(is_subclass_of(AuditedShieldUserModel::class, ShieldUserModel::class));
+        $this->assertContains(AuditableModel::class, class_uses(AuditedShieldUserModel::class));
+        $this->assertSame(
+            AuditedShieldUserModel::class,
+            (new \ReflectionMethod(AuditedShieldUserModel::class, 'insert'))->getDeclaringClass()->getName(),
+        );
+    }
+
+    public function testShieldModelGeneratorUsesAuditableTemplate(): void
+    {
+        $this->assertSame(
+            'AuditLog\Commands\Generators\Views\shield-user-model.tpl.php',
+            config('Generators')->views['shield:model'],
+        );
+
+        $template = view(config('Generators')->views['shield:model'], [], ['debug' => false]);
+        $source   = str_replace(
+            ['<@php', '{namespace}', '{class}'],
+            ['<?php', 'Tests\Support\Models', 'GeneratedShieldUserModel'],
+            $template,
+        );
+
+        token_get_all($source, TOKEN_PARSE);
+        $this->assertStringContainsString('use AuditLog\AuditableModel;', $source);
     }
 
     private function auditModel(): AuditModel

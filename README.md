@@ -5,6 +5,7 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 ## Recursos
 
 - Auditoria automática de `insert()`, `update()` e `delete()` em modelos que estendem `AuditLog\AuditModel`.
+- Trait reutilizável para instrumentar modelos que já estendem outro model, incluindo o `UserModel` do Shield.
 - Auditoria de leituras por `find()`, `findAll()` e `first()`, armazenando os IDs consultados, sem copiar os valores lidos.
 - Snapshots anteriores e posteriores a alterações.
 - Resolvedor configurável para identidade, grupos e nível de acesso, sem dependência obrigatória de Shield.
@@ -171,6 +172,40 @@ class ProductModel extends AuditModel
 }
 ```
 
+## Integrar com CodeIgniter Shield e outros modelos de plugins
+
+O comando `php spark shield:model UserModel` gera um model que já estende `ShieldUserModel`. PHP não permite herdar também de `AuditModel`. Com a descoberta de pacotes/registrars do CI4 habilitada (padrão), o AuditLog troca o template desse comando para incluir `AuditLog\AuditableModel` automaticamente:
+
+```php
+<?php
+
+namespace App\Models;
+
+use AuditLog\AuditableModel;
+use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
+
+class UserModel extends ShieldUserModel
+{
+    use AuditableModel;
+
+    protected function initialize(): void
+    {
+        parent::initialize();
+
+        $this->allowedFields = [
+            ...$this->allowedFields,
+            'first_name',
+        ];
+    }
+}
+```
+
+O trait envolve o construtor herdado, preserva os callbacks existentes do Shield e acrescenta os callbacks de auditoria. Não é necessário alterar arquivos do vendor nem adicionar chamadas de auditoria a cada CRUD. Models Shield já gerados antes da instalação do AuditLog precisam receber `use AuditLog\AuditableModel;` manualmente. Se o model da aplicação definir seu próprio `__construct()`, chame `parent::__construct(...)` e, em seguida, `$this->initializeAuditLog()`.
+
+O mesmo trait pode ser usado em qualquer model de plugin que estenda `CodeIgniter\Model`, mantendo a herança original. Isso inclui outros models do Shield, desde que a aplicação configure e use esses models personalizados. O registro cobre somente a tabela daquele model; dados gravados por outros models continuam precisando da mesma integração.
+
+Nem todo pacote oficial usa `Model`: por exemplo, o handler de banco do pacote Settings grava diretamente com Query Builder. Essas gravações não passam pelos callbacks de model. Para esse tipo de integração, registre a ação explicitamente com `service('auditLog')` ou implemente um adaptador específico.
+
 As operações padrão ficam instrumentadas sem chamadas extras:
 
 ```php
@@ -270,7 +305,7 @@ $reversalId = service('auditLog')->revert(
 
 ## Limites e cuidados
 
-- Somente modelos que estendem `AuditLog\AuditModel` são auditados.
+- Somente modelos que estendem `AuditLog\AuditModel` ou usam `AuditLog\AuditableModel` são auditados.
 - Escritas/leitura feitas diretamente por Query Builder ou SQL não são interceptadas.
 - `insertBatch()`, `updateBatch()`, `replace()` e atualizações/exclusões sem IDs explícitos são rejeitadas quando a ação correspondente está habilitada, pois não permitem snapshots seguros.
 - A busca usa a conexão padrão. A reversão usa a conexão configurada no modelo.
