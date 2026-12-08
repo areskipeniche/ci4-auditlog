@@ -8,6 +8,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Settings\Config\Settings as SettingsConfig;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
 
 /**
  * @internal
@@ -15,6 +16,7 @@ use CodeIgniter\Test\DatabaseTestTrait;
 final class AuditLogDatabaseTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
+    use FeatureTestTrait;
 
     protected $namespace = ['Tests\Support', 'AuditLog'];
 
@@ -33,6 +35,8 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
             'allowedFieldsByTable' => $auditConfig->allowedFieldsByTable,
             'retentionDays' => $auditConfig->retentionDays,
             'enabledActions' => $auditConfig->enabledActions,
+            'dashboardEnabled' => $auditConfig->dashboardEnabled,
+            'dashboardAuthorizer' => $auditConfig->dashboardAuthorizer,
         ];
         $auditConfig->searchDatabaseGroup = 'tests';
         Services::resetSingle('auditLog');
@@ -56,6 +60,8 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
         $auditConfig->allowedFieldsByTable = $this->originalAuditConfig['allowedFieldsByTable'];
         $auditConfig->retentionDays = $this->originalAuditConfig['retentionDays'];
         $auditConfig->enabledActions = $this->originalAuditConfig['enabledActions'];
+        $auditConfig->dashboardEnabled = $this->originalAuditConfig['dashboardEnabled'];
+        $auditConfig->dashboardAuthorizer = $this->originalAuditConfig['dashboardAuthorizer'];
         Services::resetSingle('auditLog');
 
         if ($this->originalSettingsDatabaseConfig !== null) {
@@ -163,6 +169,71 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
         $this->assertSame(['settings.forget', 'settings.set', 'settings.set'], array_column($entries, 'action'));
         $this->assertSame(false, $entries[1]['old_values']['value']);
         $this->assertSame(true, $entries[1]['new_values']['value']);
+    }
+
+    public function testAuditSearchPaginationDateFiltersAndFindById(): void
+    {
+        $model = $this->productModel();
+        $model->insert(['name' => 'first']);
+        $model->insert(['name' => 'second']);
+        $model->insert(['name' => 'third']);
+
+        $service = service('auditLog');
+        $filters = [
+            'table_name' => 'audit_test_products',
+            'from'       => date('Y-m-d'),
+            'to'         => date('Y-m-d'),
+        ];
+        $firstPage = $service->searchPage($filters, 1, 2);
+        $lastPage  = $service->searchPage($filters, 2, 2);
+
+        $this->assertSame(3, $firstPage['total']);
+        $this->assertSame(2, $firstPage['pages']);
+        $this->assertCount(2, $firstPage['items']);
+        $this->assertCount(1, $lastPage['items']);
+        $this->assertSame(
+            $firstPage['items'][0],
+            $service->findById((int) $firstPage['items'][0]['id']),
+        );
+        $this->assertSame([], $service->search(['table_name' => 'audit_test_products', 'from' => '2999-01-01']));
+    }
+
+    public function testDashboardIsDisabledAndRequiresTheApplicationAuthorizationGate(): void
+    {
+        $this->withRoutes([
+            ['GET', 'admin/auditlog', 'DashboardController::index', ['namespace' => 'AuditLog\Dashboard\Controllers']],
+            ['GET', 'admin/auditlog/(:num)', 'DashboardController::show/$1', ['namespace' => 'AuditLog\Dashboard\Controllers']],
+        ]);
+        $config = config(AuditLogConfig::class);
+
+        $this->call('GET', 'admin/auditlog')->assertStatus(404);
+
+        $config->dashboardEnabled    = true;
+        $config->dashboardAuthorizer = static fn (): bool => false;
+        $this->call('GET', 'admin/auditlog')->assertStatus(403);
+
+        $config->dashboardAuthorizer = static fn (): bool => true;
+        $this->productModel()->insert(['name' => 'visible in dashboard']);
+        $response = $this->call('GET', 'admin/auditlog');
+
+        $response->assertStatus(200);
+        $response->assertSee('audit_test_products');
+        $this->assertStringContainsString('no-store', $response->response()->getHeaderLine('Cache-Control'));
+
+        $entry = service('auditLog')->search(['table_name' => 'audit_test_products'])[0];
+        $detail = $this->call('GET', 'admin/auditlog/' . $entry['id']);
+        $detail->assertStatus(200);
+        $detail->assertSee('visible in dashboard');
+
+        $this->productModel()->insert(['name' => '<b>unsafe markup</b>']);
+        $escapedEntry = service('auditLog')->search(['table_name' => 'audit_test_products'])[0];
+        $escapedDetail = $this->call('GET', 'admin/auditlog/' . $escapedEntry['id']);
+        $this->assertStringNotContainsString('<b>unsafe markup</b>', $escapedDetail->response()->getBody());
+        $this->assertStringContainsString('&lt;b&gt;unsafe markup&lt;/b&gt;', $escapedDetail->response()->getBody());
+
+        $invalidFilter = $this->call('GET', 'admin/auditlog', ['from' => '2026-02-31']);
+        $invalidFilter->assertStatus(400);
+        $invalidFilter->assertSee('YYYY-MM-DD');
     }
 
     private function productModel(): AuditModel

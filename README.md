@@ -12,8 +12,16 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 - Ações personalizadas e busca por ação, tabela, registro, ator e nível de acesso.
 - Reversão transacional de operações `create`, `update` e `delete`, com proteção contra sobrescrever dados alterados depois.
 - Exclusão de campos sensíveis dos snapshots por padrão.
+- Dashboard administrativo opcional e somente de leitura, com filtros, paginação e detalhes dos eventos.
 
 ## Histórico de versões
+
+### v1.0.4
+
+- Adiciona dashboard administrativo opcional e somente de leitura, com filtros por ação, tabela, registro, ator, nível de acesso e período.
+- Inclui paginação de resultados, consulta de evento por ID e visualização detalhada de snapshots e contexto.
+- Mantém o dashboard desabilitado por padrão; exige callback de autorização configurado pela aplicação e rotas protegidas por filtro próprio.
+- Envia cabeçalho `Cache-Control: no-store` e escapa os valores exibidos nas views.
 
 ### v1.0.3
 
@@ -53,7 +61,7 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areskipeniche/ci4-auditlog:^1.0.3
+composer require areskipeniche/ci4-auditlog:^1.0.4
 php spark migrate --all
 ```
 
@@ -129,6 +137,8 @@ As opções principais são:
 | `allowedFieldsByTable` | `[]` | Allowlist opcional de campos de primeiro nível por tabela; campos excluídos continuam prevalecendo. |
 | `retentionDays` | `0` | Dias de retenção. Zero desativa a limpeza; configure um valor positivo antes de chamar `pruneExpired()`. |
 | `overrideModelGenerators` | `true` | Desative para manter os templates `make:model` e `shield:model` definidos pela aplicação. |
+| `dashboardEnabled` | `false` | Habilita o dashboard opcional; as rotas também precisam ser registradas pela aplicação. |
+| `dashboardAuthorizer` | `null` | Closure obrigatória que retorna `true` somente para usuários autorizados a visualizar os logs. |
 | `actorResolver` | `null` | Closure que fornece ID, nível de acesso e grupos do ator atual. |
 
 `search()` aceita uma conexão opcional como terceiro argumento. Isso permite pesquisar no mesmo grupo usado por um model:
@@ -145,6 +155,44 @@ $deletedRows = service('auditLog')->pruneExpired();
 ```
 
 O método usa `retentionDays` e `searchDatabaseGroup`; também aceita uma conexão como primeiro argumento. Com `retentionDays = 0`, ele lança `LogicException` em vez de apagar dados sem uma política configurada.
+
+## Dashboard administrativo
+
+O dashboard é opcional, somente de leitura e não registra rotas automaticamente. Para habilitá-lo, configure `app/Config/AuditLog.php` com uma verificação de autorização da aplicação. Exemplo usando Shield:
+
+```php
+$this->dashboardEnabled = true;
+$this->dashboardAuthorizer = static fn (): bool =>
+    auth()->loggedIn() && (auth()->user()?->inGroup('admin') ?? false);
+```
+
+Registre as rotas em `app/Config/Routes.php` e aplique também o filtro de autenticação/autorização da aplicação:
+
+```php
+$routes->group('admin/auditlog', [
+    'namespace' => 'AuditLog\Dashboard\Controllers',
+    'filter'    => 'admin-auth',
+], static function ($routes): void {
+    $routes->get('/', 'DashboardController::index');
+    $routes->get('(:num)', 'DashboardController::show/$1');
+});
+```
+
+`admin-auth` deve ser um alias de filtro configurado pela aplicação. O callback `dashboardAuthorizer` é uma segunda barreira: sem ele, ou se retornar `false`, o controller recusa a requisição. Com o dashboard desabilitado, responde como rota não encontrada. Os endpoints são `GET`, e as respostas incluem `Cache-Control: no-store`; ainda assim, proteja o acesso à rede e configure uma política de autorização adequada para os dados exibidos.
+
+A tela lista eventos paginados e permite filtrar por ação, tabela, ID do registro, ator, nível de acesso e período. A página de detalhes exibe os snapshots já sanitizados e o contexto do evento. Leituras não incluem snapshots dos valores lidos. A paginação aceita de 1 a 100 registros por página.
+
+Para consumir a busca paginada sem a interface:
+
+```php
+$results = service('auditLog')->searchPage([
+    'action' => 'update',
+    'from'   => '2026-01-01',
+    'to'     => '2026-01-31',
+], page: 1, perPage: 25);
+```
+
+O intervalo usa datas inclusivas no formato `YYYY-MM-DD`. Filtros de período inválidos e limites de paginação fora da faixa permitida são rejeitados.
 
 ## Habilitar auditoria em um modelo
 

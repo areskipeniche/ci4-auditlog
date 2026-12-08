@@ -77,6 +77,18 @@ class AuditLog extends BaseConfig
     public bool $overrideModelGenerators = true;
 
     /**
+     * Whether the optional read-only audit dashboard is enabled.
+     */
+    public bool $dashboardEnabled = false;
+
+    /**
+     * Application-defined authorization gate required by the dashboard.
+     *
+     * @var Closure(): bool|null
+     */
+    public ?Closure $dashboardAuthorizer = null;
+
+    /**
      * Return an array with optional `id`, `access_level`, and `roles` keys.
      *
      * @var Closure(): array{id?: int|string|null, access_level?: string|null, roles?: list<string>}|null
