@@ -6,6 +6,7 @@
     backupGlobals="false"
     beStrictAboutOutputDuringTests="true"
     colors="true"
+    testdox="true"
     columns="max"
     failOnRisky="true"
     failOnWarning="true"
