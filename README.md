@@ -158,29 +158,57 @@ O método usa `retentionDays` e `searchDatabaseGroup`; também aceita uma conex�
 
 ## Dashboard administrativo
 
-O dashboard é opcional, somente de leitura e não registra rotas automaticamente. Para habilitá-lo, configure `app/Config/AuditLog.php` com uma verificação de autorização da aplicação. Exemplo usando Shield:
+O dashboard é opcional, somente de leitura e não registra rotas automaticamente. Para acessá-lo, habilite-o na configuração, registre as rotas da aplicação e proteja-as com autenticação e autorização.
+
+### 1. Habilite o dashboard
+
+Em `app/Config/AuditLog.php`, habilite a funcionalidade e defina quem pode consultar os logs. Este exemplo usa CodeIgniter Shield e permite somente usuários autenticados do grupo `admin`:
 
 ```php
-$this->dashboardEnabled = true;
-$this->dashboardAuthorizer = static fn (): bool =>
-    auth()->loggedIn() && (auth()->user()?->inGroup('admin') ?? false);
+<?php
+
+namespace Config;
+
+use AuditLog\Config\AuditLog as BaseAuditLog;
+
+class AuditLog extends BaseAuditLog
+{
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->dashboardEnabled = true;
+        $this->dashboardAuthorizer = static fn (): bool =>
+            auth()->loggedIn() && (auth()->user()?->inGroup('admin') ?? false);
+    }
+}
 ```
 
-Registre as rotas em `app/Config/Routes.php` e aplique também o filtro de autenticação/autorização da aplicação:
+O callback `dashboardAuthorizer` é obrigatório para liberar o acesso. Sem ele, ou se retornar `false`, o dashboard responde `403 Forbidden`. Se `dashboardEnabled` estiver `false`, responde `404 Not Found`.
+
+### 2. Registre e proteja as rotas
+
+Em `app/Config/Routes.php`, registre as rotas. Com Shield, use o filtro `session` para exigir uma sessão autenticada; o callback acima também verifica o grupo `admin`:
 
 ```php
 $routes->group('admin/auditlog', [
     'namespace' => 'AuditLog\Dashboard\Controllers',
-    'filter'    => 'admin-auth',
+    'filter'    => 'session',
 ], static function ($routes): void {
     $routes->get('/', 'DashboardController::index');
     $routes->get('(:num)', 'DashboardController::show/$1');
 });
 ```
 
-`admin-auth` deve ser um alias de filtro configurado pela aplicação. O callback `dashboardAuthorizer` é uma segunda barreira: sem ele, ou se retornar `false`, o controller recusa a requisição. Com o dashboard desabilitado, responde como rota não encontrada. Os endpoints são `GET`, e as respostas incluem `Cache-Control: no-store`; ainda assim, proteja o acesso à rede e configure uma política de autorização adequada para os dados exibidos.
+Sem Shield, substitua `session` pelo alias de filtro de autenticação/autorização configurado pela aplicação e adapte o callback para sua solução de acesso.
 
-A tela lista eventos paginados e permite filtrar por ação, tabela, ID do registro, ator, nível de acesso e período. A página de detalhes exibe os snapshots já sanitizados e o contexto do evento. Leituras não incluem snapshots dos valores lidos. A paginação aceita de 1 a 100 registros por página.
+### 3. Acesse
+
+Com a aplicação em execução, abra **`https://seu-dominio/admin/auditlog`**. A lista exibe eventos paginados e permite filtrar por ação, tabela, ID do registro, ator, nível de acesso e período. Clique na ação para abrir os detalhes do evento em `/admin/auditlog/{id}`.
+
+As páginas são somente de leitura. Os detalhes exibem snapshots já sanitizados e o contexto do evento; leituras não incluem snapshots dos valores consultados. As respostas incluem `Cache-Control: no-store`. Proteja o acesso à rede e configure uma política de autorização adequada para os dados exibidos.
+
+A paginação aceita de 1 a 100 registros por página.
 
 Para consumir a busca paginada sem a interface:
 
