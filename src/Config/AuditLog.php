@@ -77,7 +77,7 @@ class AuditLog extends BaseConfig
     public bool $overrideModelGenerators = true;
 
     /**
-     * Whether the optional read-only audit dashboard is enabled.
+     * Whether the optional read-only audit dashboard is enabled. Disabled by default.
      */
     public bool $dashboardEnabled = false;
 

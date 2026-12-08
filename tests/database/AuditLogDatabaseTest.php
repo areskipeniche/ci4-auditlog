@@ -206,6 +206,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
         ]);
         $config = config(AuditLogConfig::class);
 
+        $this->assertFalse($config->dashboardEnabled);
         $this->call('GET', 'admin/auditlog')->assertStatus(404);
 
         $config->dashboardEnabled    = true;

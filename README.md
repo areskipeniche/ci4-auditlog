@@ -160,9 +160,11 @@ O método usa `retentionDays` e `searchDatabaseGroup`; também aceita uma conex�
 
 O dashboard é opcional, somente de leitura e não registra rotas automaticamente. Para acessá-lo, habilite-o na configuração, registre as rotas da aplicação e proteja-as com autenticação e autorização.
 
+O pacote fornece os valores padrão em `src/Config/AuditLog.php`, e `dashboardEnabled` é `false`. O Composer não cria `app/Config/AuditLog.php` na aplicação: essa configuração pertence ao projeto que instala o pacote. Se quiser manter o dashboard desativado, não precisa criar nenhum arquivo nem registrar suas rotas.
+
 ### 1. Habilite o dashboard
 
-Em `app/Config/AuditLog.php`, habilite a funcionalidade e defina quem pode consultar os logs. Este exemplo usa CodeIgniter Shield e permite somente usuários autenticados do grupo `admin`:
+Para habilitar, crie `app/Config/AuditLog.php` na aplicação, estenda a configuração base do pacote e defina a autorização. Este exemplo usa CodeIgniter Shield e permite somente usuários autenticados do grupo `admin`:
 
 ```php
 <?php
