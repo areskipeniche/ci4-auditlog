@@ -13,11 +13,17 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 - Reversão transacional de operações `create`, `update` e `delete`, com proteção contra sobrescrever dados alterados depois.
 - Exclusão de campos sensíveis dos snapshots por padrão.
 
-## Novidades da v1.0.2
+## Histórico de versões
+
+### v1.0.2
 
 - `php spark make:model` passa a gerar models que estendem `AuditLog\AuditModel` por padrão, preservando as opções nativas do gerador.
+
+### v1.0.1
+
+- Adiciona `AuditLog\AuditableModel` para auditar models que já estendem outro model compatível do CodeIgniter.
 - `php spark shield:model` gera models com o trait `AuditLog\AuditableModel`, sem substituir os callbacks existentes do Shield.
-- `AuditLog\AuditableModel` pode ser composto com outros models compatíveis baseados em `CodeIgniter\Model`.
+- Documenta a composição do trait com outros models baseados em `CodeIgniter\Model` e os limites de integrações feitas diretamente por Query Builder.
 
 ## Requisitos
 
