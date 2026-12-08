@@ -24,7 +24,7 @@ class PruneAuditLog extends BaseCommand
         $auditLog = service('auditLog');
 
         try {
-            if (CLI::getOption('dry-run') !== null) {
+            if (array_key_exists('dry-run', $params)) {
                 $count = $auditLog->countExpired();
                 $entryLabel = $count === 1 ? 'entry' : 'entries';
                 CLI::write(sprintf('Dry run: %d expired audit %s would be deleted.', $count, $entryLabel));

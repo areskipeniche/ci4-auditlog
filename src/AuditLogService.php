@@ -8,6 +8,7 @@ use AuditLog\Config\AuditLog as AuditLogConfig;
 use AuditLog\Database\RowLock;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\BaseBuilder;
+use CodeIgniter\HTTP\IncomingRequest;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
@@ -21,6 +22,11 @@ class AuditLogService
         foreach ($this->config->shieldAuditEvents as $event) {
             if (! is_string($event) || ! array_key_exists($event, AuditLogConfig::SHIELD_AUDIT_ACTIONS)) {
                 throw new InvalidArgumentException('Unsupported Shield audit event: ' . (is_scalar($event) ? (string) $event : get_debug_type($event)));
+            }
+        }
+        foreach ($this->config->requestContextFields as $field) {
+            if (! is_string($field) || ! in_array($field, AuditLogConfig::REQUEST_CONTEXT_FIELDS, true)) {
+                throw new InvalidArgumentException('Unsupported request context field: ' . (is_scalar($field) ? (string) $field : get_debug_type($field)));
             }
         }
     }
@@ -349,6 +355,13 @@ class AuditLogService
         BaseConnection $db,
     ): int {
         $actor = $this->actor();
+        $requestContext = $this->requestContext();
+        if ($requestContext !== []) {
+            $existingRequestContext = $context['request_metadata'] ?? [];
+            $context['request_metadata'] = is_array($existingRequestContext)
+                ? [...$existingRequestContext, ...$requestContext]
+                : $requestContext;
+        }
 
         $inserted = $db->table($this->config->tableName)->insert([
             'action'       => $action,
@@ -406,6 +419,44 @@ class AuditLogService
         }
 
         return ['id' => $id, 'access_level' => $accessLevel, 'roles' => $roles];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function requestContext(): array
+    {
+        if ($this->config->requestContextFields === []) {
+            return [];
+        }
+
+        $request = service('request');
+        if (! $request instanceof IncomingRequest) {
+            return [];
+        }
+
+        $context = [];
+
+        foreach ($this->config->requestContextFields as $field) {
+            if ($field === 'ip_address') {
+                $ipAddress = $request->getIPAddress();
+                if ($ipAddress !== '0.0.0.0' && filter_var($ipAddress, FILTER_VALIDATE_IP) !== false) {
+                    $context[$field] = $ipAddress;
+                }
+            } elseif ($field === 'user_agent') {
+                $userAgent = $request->getUserAgent()->getAgentString();
+                if ($userAgent !== '' && strlen($userAgent) <= 512) {
+                    $context[$field] = $userAgent;
+                }
+            } elseif ($field === 'request_id') {
+                $requestId = $request->getHeaderLine('X-Request-ID');
+                if (preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $requestId) === 1) {
+                    $context[$field] = $requestId;
+                }
+            }
+        }
+
+        return $context;
     }
 
     /**

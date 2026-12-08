@@ -1,5 +1,12 @@
 <h1>Audit log</h1>
 
+<?php $exportQuery = http_build_query($filters); ?>
+<p>
+    <a href="<?= esc($baseUrl . '/export/csv' . ($exportQuery === '' ? '' : '?' . $exportQuery)) ?>">Exportar CSV</a>
+    |
+    <a href="<?= esc($baseUrl . '/export/json' . ($exportQuery === '' ? '' : '?' . $exportQuery)) ?>">Exportar JSON</a>
+</p>
+
 <form class="panel filters" method="get" action="<?= esc($baseUrl) ?>">
     <?php foreach ([
         'action'       => 'Ação',

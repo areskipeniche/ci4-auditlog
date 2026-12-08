@@ -7,11 +7,29 @@ namespace AuditLog\Dashboard\Controllers;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use InvalidArgumentException;
+use LengthException;
 use LogicException;
+use RuntimeException;
 
 class DashboardController extends Controller
 {
     private const FILTERS = ['action', 'table_name', 'record_id', 'actor_id', 'access_level', 'from', 'to'];
+
+    private const EXPORT_FIELDS = [
+        'id',
+        'action',
+        'table_name',
+        'record_id',
+        'actor_id',
+        'access_level',
+        'roles',
+        'old_values',
+        'new_values',
+        'context',
+        'created_at',
+        'reverted_at',
+        'reverted_by',
+    ];
 
     public function index(): ResponseInterface
     {
@@ -65,6 +83,130 @@ class DashboardController extends Controller
             'title'   => 'Audit entry #' . $auditId,
             'content' => $content,
         ]));
+    }
+
+    public function exportCsv(): ResponseInterface
+    {
+        return $this->export('csv');
+    }
+
+    public function exportJson(): ResponseInterface
+    {
+        return $this->export('json');
+    }
+
+    private function export(string $format): ResponseInterface
+    {
+        if ($denied = $this->authorize()) {
+            return $denied;
+        }
+
+        try {
+            $filters  = $this->requestFilters();
+            $rows     = $this->exportRows($filters);
+            $filename = 'audit-log-' . date('Ymd-His') . '.' . $format;
+            $content  = $format === 'csv'
+                ? $this->encodeCsv($rows)
+                : json_encode($rows, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+
+            return $this->response
+                ->setStatusCode(200)
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+                ->setContentType($format === 'csv' ? 'text/csv' : 'application/json')
+                ->setHeader('Cache-Control', 'no-store')
+                ->setBody($content);
+        } catch (LengthException $exception) {
+            return $this->htmlResponse($exception->getMessage(), 413);
+        } catch (InvalidArgumentException $exception) {
+            return $this->htmlResponse($exception->getMessage(), 400);
+        }
+    }
+
+    /**
+     * @param array<string, string> $filters
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function exportRows(array $filters): array
+    {
+        $maxRows = config('AuditLog')->dashboardExportMaxRows;
+        if ($maxRows < 1) {
+            throw new LogicException('The dashboard export row limit must be positive.');
+        }
+
+        $auditLog = service('auditLog');
+        $firstPage = $auditLog->searchPage($filters, 1, 100);
+        if ($firstPage['total'] > $maxRows) {
+            throw new LengthException(sprintf(
+                'The export contains %d rows, exceeding the configured limit of %d. Narrow the filters and try again.',
+                $firstPage['total'],
+                $maxRows,
+            ));
+        }
+
+        $rows = $firstPage['items'];
+        for ($page = 2; $page <= $firstPage['pages']; $page++) {
+            $rows = [...$rows, ...$auditLog->searchPage($filters, $page, 100)['items']];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     */
+    private function encodeCsv(array $rows): string
+    {
+        $stream = fopen('php://temp/maxmemory:5242880', 'w+');
+        if ($stream === false) {
+            throw new RuntimeException('Unable to create the audit CSV export.');
+        }
+
+        try {
+            if (fputcsv($stream, self::EXPORT_FIELDS, ',', '"', '') === false) {
+                throw new RuntimeException('Unable to write the audit CSV header.');
+            }
+
+            foreach ($rows as $row) {
+                $values = [];
+                foreach (self::EXPORT_FIELDS as $field) {
+                    $values[] = $this->csvCell($row[$field] ?? null);
+                }
+
+                if (fputcsv($stream, $values, ',', '"', '') === false) {
+                    throw new RuntimeException('Unable to write an audit CSV row.');
+                }
+            }
+
+            rewind($stream);
+            $content = stream_get_contents($stream);
+            if ($content === false) {
+                throw new RuntimeException('Unable to read the audit CSV export.');
+            }
+
+            return $content;
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private function csvCell(mixed $value): string
+    {
+        if (is_array($value) || is_object($value)) {
+            $value = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } elseif (is_bool($value)) {
+            $value = $value ? 'true' : 'false';
+        } elseif ($value === null) {
+            return '';
+        } else {
+            $value = (string) $value;
+        }
+
+        if (preg_match('/^[\x00-\x20]*[=+\-@]/', $value) === 1) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     /**

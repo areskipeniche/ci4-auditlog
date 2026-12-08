@@ -17,6 +17,18 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 
 ## Histórico de versões
 
+### v1.0.9
+
+- Completa a cobertura dos testes automatizados: 100% das 12 classes, 92 métodos e 915 linhas executáveis contabilizadas pelo PHPUnit.
+- Amplia os testes de falhas de I/O na exportação CSV e de transações/rollback nas integrações com Settings e Shield.
+- Valida a suíte completa com 74 testes e 345 assertions.
+
+### v1.0.8
+
+- Adiciona exportação CSV e JSON dos registros filtrados no dashboard, protegida pela autorização existente e com limite de linhas configurável.
+- Permite registrar IP, user-agent e ID de requisição no contexto, com captura desativada por padrão.
+- Documenta o agendamento diário da limpeza de logs por cron.
+
 ### v1.0.7
 
 - Integra eventos de login, logout, falha de login e registro do CodeIgniter Shield com o histórico de auditoria.
@@ -77,7 +89,7 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areskipeniche/ci4-auditlog:^1.0.7
+composer require areskipeniche/ci4-auditlog:^1.0.9
 php spark migrate --all
 ```
 
@@ -158,6 +170,8 @@ As opções principais são:
 | `dashboardAuthorizer` | `null` | Closure obrigatória que retorna `true` somente para usuários autorizados a visualizar os logs. |
 | `actorResolver` | `null` | Closure que fornece ID, nível de acesso e grupos do ator atual. |
 | `shieldAuditEvents` | `[]` | Eventos Shield opcionais: `login`, `logout`, `failedLogin`, `register`, `groupChanges` e `permissionChanges`. |
+| `requestContextFields` | `[]` | Campos HTTP opcionais para o contexto: `ip_address`, `user_agent` e `request_id`. Vazio por padrão para evitar coleta incidental de dados pessoais. |
+| `dashboardExportMaxRows` | `10000` | Máximo de linhas por exportação do dashboard; filtros mais restritos são necessários quando o resultado excede o limite. |
 
 `search()` aceita uma conexão opcional como terceiro argumento. Isso permite pesquisar no mesmo grupo usado por um model:
 
@@ -185,6 +199,24 @@ $deletedRows = service('auditLog')->pruneExpired();
 ```
 
 O comando e os métodos usam `retentionDays` e `searchDatabaseGroup`; `countExpired()` e `pruneExpired()` também aceitam uma conexão como primeiro argumento. Com `retentionDays = 0`, o comando informa o erro e termina sem apagar dados; os métodos lançam `LogicException`.
+
+Para executar a limpeza automaticamente, configure `retentionDays` com um valor positivo e agende o comando diariamente no cron do servidor. Exemplo para executar às 2h:
+
+```cron
+0 2 * * * cd /var/www/minha-aplicacao && /usr/bin/php spark auditlog:prune >> writable/logs/auditlog-prune.log 2>&1
+```
+
+Substitua o diretório da aplicação e o caminho do PHP pelos valores do servidor. O comando é idempotente: cada execução remove somente os eventos anteriores ao período configurado. Faça primeiro um teste manual com `php spark auditlog:prune --dry-run`.
+
+## Contexto da requisição
+
+Por padrão, nenhum dado da requisição HTTP é acrescentado ao contexto. Para registrar metadados, configure explicitamente os campos desejados em `app/Config/AuditLog.php`:
+
+```php
+$this->requestContextFields = ['ip_address', 'user_agent', 'request_id'];
+```
+
+Os valores são armazenados em `context.request_metadata`. O IP vem de `IncomingRequest::getIPAddress()` e respeita `Config\App::$proxyIPs`; configure somente proxies confiáveis. User-agents acima de 512 bytes são omitidos. O ID é lido do cabeçalho `X-Request-ID` e só é registrado se contiver de 1 a 128 caracteres ASCII alfanuméricos, ponto, sublinhado, dois-pontos ou hífen. Esses campos não são capturados em comandos CLI. Considere as obrigações de privacidade e retenção antes de habilitá-los.
 
 ## Dashboard administrativo
 
@@ -233,6 +265,8 @@ $routes->group($dashboardPath, [
     'filter'    => 'session',
 ], static function ($routes): void {
     $routes->get('/', 'DashboardController::index');
+    $routes->get('export/csv', 'DashboardController::exportCsv');
+    $routes->get('export/json', 'DashboardController::exportJson');
     $routes->get('(:num)', 'DashboardController::show/$1');
 });
 ```
@@ -242,6 +276,8 @@ Sem Shield, substitua `session` pelo alias de filtro de autenticação/autoriza�
 ### 3. Acesse
 
 Com a aplicação em execução, abra **`https://seu-dominio/admin/auditlog`** usando o prefixo padrão. Se configurou outro prefixo, acesse esse caminho. A lista exibe eventos paginados e permite filtrar por ação, tabela, ID do registro, ator, nível de acesso e período.
+
+Os links **Exportar CSV** e **Exportar JSON** exportam todos os registros correspondentes aos filtros ativos, independentemente da página exibida. Ambas as rotas exigem a mesma autorização do dashboard. Para evitar downloads excessivos, cada formato respeita `dashboardExportMaxRows`; se o total filtrado ultrapassar esse valor, o endpoint responde `413` e solicita filtros mais específicos. Campos aninhados são serializados como JSON nas células CSV, e valores que poderiam ser interpretados como fórmulas por planilhas recebem escape preventivo.
 
 Clique na ação para abrir os detalhes do evento. A tela compara os snapshots campo a campo e identifica valores adicionados, removidos ou alterados; arrays e objetos são apresentados como JSON. Os snapshots já estão sanitizados, e leituras não incluem snapshots dos valores consultados. As páginas são somente de leitura e as respostas incluem `Cache-Control: no-store`. Proteja o acesso à rede e configure uma política de autorização adequada para os dados exibidos.
 
@@ -487,8 +523,10 @@ $reversalId = service('auditLog')->revert(
 composer test
 ```
 
-Os testes de banco requerem a extensão PHP `sqlite3`. Para executar somente os testes unitários sem coleta de cobertura:
+O comando executa a suíte sem coleta de cobertura; os testes de banco requerem a extensão PHP `sqlite3`. Para gerar relatórios de cobertura, instale e habilite um driver compatível, como Xdebug ou PCOV, e execute:
 
 ```bash
-vendor/bin/phpunit --no-coverage tests/unit
+composer test:coverage
 ```
+
+Sem um driver de cobertura, o PHPUnit emite um aviso que, pela configuração estrita da suíte, faz o comando de cobertura terminar com erro.

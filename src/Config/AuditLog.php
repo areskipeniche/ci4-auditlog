@@ -9,6 +9,8 @@ use Closure;
 
 class AuditLog extends BaseConfig
 {
+    public const REQUEST_CONTEXT_FIELDS = ['ip_address', 'user_agent', 'request_id'];
+
     public const SHIELD_AUDIT_ACTIONS = [
         'login'             => 'shield.login',
         'logout'            => 'shield.logout',
@@ -81,6 +83,13 @@ class AuditLog extends BaseConfig
     public int $retentionDays = 0;
 
     /**
+     * Request metadata fields to add to audit context. Empty by default for privacy.
+     *
+     * @var list<'ip_address'|'user_agent'|'request_id'>
+     */
+    public array $requestContextFields = [];
+
+    /**
      * Whether package templates should override the CI4 model generators.
      */
     public bool $overrideModelGenerators = true;
@@ -101,6 +110,11 @@ class AuditLog extends BaseConfig
      * @var Closure(): bool|null
      */
     public ?Closure $dashboardAuthorizer = null;
+
+    /**
+     * Maximum rows returned by one dashboard export.
+     */
+    public int $dashboardExportMaxRows = 10000;
 
     /**
      * Return an array with optional `id`, `access_level`, and `roles` keys.
