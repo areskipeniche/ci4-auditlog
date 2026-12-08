@@ -82,6 +82,11 @@ class AuditLog extends BaseConfig
     public bool $dashboardEnabled = false;
 
     /**
+     * Route prefix used for dashboard links; register matching routes in the application.
+     */
+    public string $dashboardRoutePrefix = 'admin/auditlog';
+
+    /**
      * Application-defined authorization gate required by the dashboard.
      *
      * @var Closure(): bool|null

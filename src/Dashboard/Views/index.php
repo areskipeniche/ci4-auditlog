@@ -47,7 +47,7 @@
             <?php foreach ($items as $item): ?>
                 <tr>
                     <td><?= esc((string) $item['created_at']) ?></td>
-                    <td><a href="<?= esc(site_url('admin/auditlog/' . $item['id'])) ?>"><?= esc((string) $item['action']) ?></a></td>
+                    <td><a href="<?= esc($baseUrl . '/' . $item['id']) ?>"><?= esc((string) $item['action']) ?></a></td>
                     <td><?= esc((string) $item['table_name']) ?></td>
                     <td><?= esc((string) ($item['record_id'] ?? '—')) ?></td>
                     <td><?= esc((string) ($item['actor_id'] ?? '—')) ?></td>

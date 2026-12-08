@@ -16,13 +16,40 @@
 </section>
 
 <section class="panel">
-    <h2>Valores anteriores</h2>
-    <pre><?= esc(json_encode($entry['old_values'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
-</section>
-
-<section class="panel">
-    <h2>Novos valores</h2>
-    <pre><?= esc(json_encode($entry['new_values'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+    <h2>Diferenças</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Campo</th>
+                <th>Alteração</th>
+                <th>Valor anterior</th>
+                <th>Valor atual</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php
+            $statusLabels = [
+                'added'   => 'Adicionado',
+                'removed' => 'Removido',
+                'changed' => 'Alterado',
+            ];
+            $jsonFlags = JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
+            ?>
+            <?php foreach ($changes as $change): ?>
+                <tr class="diff-<?= esc($change['status']) ?>">
+                    <td><?= esc($change['field']) ?></td>
+                    <td><?= esc($statusLabels[$change['status']]) ?></td>
+                    <td><?= $change['hasOld'] ? esc(json_encode($change['old'], $jsonFlags)) : '—' ?></td>
+                    <td><?= $change['hasNew'] ? esc(json_encode($change['new'], $jsonFlags)) : '—' ?></td>
+                </tr>
+            <?php endforeach ?>
+            <?php if ($changes === []): ?>
+                <tr><td colspan="4">Este evento não contém diferenças de campos.</td></tr>
+            <?php endif ?>
+            </tbody>
+        </table>
+    </div>
 </section>
 
 <section class="panel">

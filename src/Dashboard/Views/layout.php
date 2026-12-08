@@ -24,6 +24,9 @@
         pre { overflow: auto; padding: 1rem; background: #f4f6fa; border-radius: .25rem; }
         dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1rem; }
         dt { font-weight: 700; }
+        .diff-added { background: #eefbf2; }
+        .diff-removed { background: #fff1f0; }
+        .diff-changed { background: #fff8e6; }
         @media (max-width: 640px) { main { margin-top: 1rem; } }
     </style>
 </head>

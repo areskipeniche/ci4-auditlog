@@ -16,6 +16,11 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 
 ## Histórico de versões
 
+### v1.0.5
+
+- Permite configurar o prefixo das rotas do dashboard e usa o caminho configurado nos links internos.
+- Exibe diferenças dos snapshots por campo, identificando campos adicionados, removidos e alterados.
+
 ### v1.0.4
 
 - Adiciona dashboard administrativo opcional e somente de leitura, com filtros por ação, tabela, registro, ator, nível de acesso e período.
@@ -61,7 +66,7 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areskipeniche/ci4-auditlog:^1.0.4
+composer require areskipeniche/ci4-auditlog:^1.0.5
 php spark migrate --all
 ```
 
@@ -138,6 +143,7 @@ As opções principais são:
 | `retentionDays` | `0` | Dias de retenção. Zero desativa a limpeza; configure um valor positivo antes de chamar `pruneExpired()`. |
 | `overrideModelGenerators` | `true` | Desative para manter os templates `make:model` e `shield:model` definidos pela aplicação. |
 | `dashboardEnabled` | `false` | Habilita o dashboard opcional; as rotas também precisam ser registradas pela aplicação. |
+| `dashboardRoutePrefix` | `admin/auditlog` | Prefixo usado nos links do dashboard; registre as rotas da aplicação com o mesmo caminho. |
 | `dashboardAuthorizer` | `null` | Closure obrigatória que retorna `true` somente para usuários autorizados a visualizar os logs. |
 | `actorResolver` | `null` | Closure que fornece ID, nível de acesso e grupos do ator atual. |
 
@@ -180,6 +186,7 @@ class AuditLog extends BaseAuditLog
         parent::__construct();
 
         $this->dashboardEnabled = true;
+        $this->dashboardRoutePrefix = 'admin/auditlog';
         $this->dashboardAuthorizer = static fn (): bool =>
             auth()->loggedIn() && (auth()->user()?->inGroup('admin') ?? false);
     }
@@ -192,10 +199,12 @@ Se a resposta exibida for literalmente `Not found.`, o controller foi alcançado
 
 ### 2. Registre e proteja as rotas
 
-Em `app/Config/Routes.php`, registre as rotas. Com Shield, use o filtro `session` para exigir uma sessão autenticada; o callback acima também verifica o grupo `admin`:
+Em `app/Config/Routes.php`, registre as rotas com o prefixo configurado. Se alterar `$dashboardRoutePrefix`, use o mesmo valor neste grupo. Com Shield, use o filtro `session` para exigir uma sessão autenticada; o callback acima também verifica o grupo `admin`:
 
 ```php
-$routes->group('admin/auditlog', [
+$dashboardPath = trim(config('AuditLog')->dashboardRoutePrefix, '/');
+
+$routes->group($dashboardPath, [
     'namespace' => 'AuditLog\Dashboard\Controllers',
     'filter'    => 'session',
 ], static function ($routes): void {
@@ -208,9 +217,9 @@ Sem Shield, substitua `session` pelo alias de filtro de autenticação/autoriza�
 
 ### 3. Acesse
 
-Com a aplicação em execução, abra **`https://seu-dominio/admin/auditlog`**. A lista exibe eventos paginados e permite filtrar por ação, tabela, ID do registro, ator, nível de acesso e período. Clique na ação para abrir os detalhes do evento em `/admin/auditlog/{id}`.
+Com a aplicação em execução, abra **`https://seu-dominio/admin/auditlog`** usando o prefixo padrão. Se configurou outro prefixo, acesse esse caminho. A lista exibe eventos paginados e permite filtrar por ação, tabela, ID do registro, ator, nível de acesso e período.
 
-As páginas são somente de leitura. Os detalhes exibem snapshots já sanitizados e o contexto do evento; leituras não incluem snapshots dos valores consultados. As respostas incluem `Cache-Control: no-store`. Proteja o acesso à rede e configure uma política de autorização adequada para os dados exibidos.
+Clique na ação para abrir os detalhes do evento. A tela compara os snapshots campo a campo e identifica valores adicionados, removidos ou alterados; arrays e objetos são apresentados como JSON. Os snapshots já estão sanitizados, e leituras não incluem snapshots dos valores consultados. As páginas são somente de leitura e as respostas incluem `Cache-Control: no-store`. Proteja o acesso à rede e configure uma política de autorização adequada para os dados exibidos.
 
 A paginação aceita de 1 a 100 registros por página.
 

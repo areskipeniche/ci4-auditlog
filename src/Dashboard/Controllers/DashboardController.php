@@ -7,6 +7,7 @@ namespace AuditLog\Dashboard\Controllers;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use InvalidArgumentException;
+use LogicException;
 
 class DashboardController extends Controller
 {
@@ -56,7 +57,8 @@ class DashboardController extends Controller
 
         $content = view('AuditLog\Dashboard\Views\show', [
             'entry'   => $entry,
-            'baseUrl' => site_url('admin/auditlog'),
+            'changes' => $this->diffValues($entry['old_values'] ?? [], $entry['new_values'] ?? []),
+            'baseUrl' => $this->dashboardBaseUrl(),
         ]);
 
         return $this->htmlResponse(view('AuditLog\Dashboard\Views\layout', [
@@ -78,7 +80,7 @@ class DashboardController extends Controller
     ): ResponseInterface {
         $content = view('AuditLog\Dashboard\Views\index', [
             ...$results,
-            'baseUrl' => site_url('admin/auditlog'),
+            'baseUrl' => $this->dashboardBaseUrl(),
             'filters' => $filters,
             'perPage' => $perPage,
             'error'   => $error,
@@ -88,6 +90,47 @@ class DashboardController extends Controller
             'title'   => 'Audit log',
             'content' => $content,
         ]), $status);
+    }
+
+    /**
+     * @param array<string, mixed> $oldValues
+     * @param array<string, mixed> $newValues
+     *
+     * @return list<array{field: string, status: string, hasOld: bool, old: mixed, hasNew: bool, new: mixed}>
+     */
+    private function diffValues(array $oldValues, array $newValues): array
+    {
+        $changes = [];
+        $fields  = array_unique([...array_keys($oldValues), ...array_keys($newValues)]);
+
+        foreach ($fields as $field) {
+            $hasOld = array_key_exists($field, $oldValues);
+            $hasNew = array_key_exists($field, $newValues);
+            if ($hasOld && $hasNew && $oldValues[$field] === $newValues[$field]) {
+                continue;
+            }
+
+            $changes[] = [
+                'field'  => (string) $field,
+                'status' => ! $hasOld ? 'added' : (! $hasNew ? 'removed' : 'changed'),
+                'hasOld' => $hasOld,
+                'old'    => $hasOld ? $oldValues[$field] : null,
+                'hasNew' => $hasNew,
+                'new'    => $hasNew ? $newValues[$field] : null,
+            ];
+        }
+
+        return $changes;
+    }
+
+    private function dashboardBaseUrl(): string
+    {
+        $prefix = trim(config('AuditLog')->dashboardRoutePrefix, '/');
+        if ($prefix === '') {
+            throw new LogicException('The audit dashboard route prefix must not be empty.');
+        }
+
+        return site_url($prefix);
     }
 
     /**

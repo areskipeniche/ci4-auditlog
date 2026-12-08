@@ -35,6 +35,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
             'retentionDays' => $auditConfig->retentionDays,
             'enabledActions' => $auditConfig->enabledActions,
             'dashboardEnabled' => $auditConfig->dashboardEnabled,
+            'dashboardRoutePrefix' => $auditConfig->dashboardRoutePrefix,
             'dashboardAuthorizer' => $auditConfig->dashboardAuthorizer,
         ];
         $auditConfig->searchDatabaseGroup = 'tests';
@@ -60,6 +61,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
         $auditConfig->retentionDays = $this->originalAuditConfig['retentionDays'];
         $auditConfig->enabledActions = $this->originalAuditConfig['enabledActions'];
         $auditConfig->dashboardEnabled = $this->originalAuditConfig['dashboardEnabled'];
+        $auditConfig->dashboardRoutePrefix = $this->originalAuditConfig['dashboardRoutePrefix'];
         $auditConfig->dashboardAuthorizer = $this->originalAuditConfig['dashboardAuthorizer'];
         Services::resetSingle('auditLog');
 
@@ -199,39 +201,64 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
 
     public function testDashboardIsDisabledAndRequiresTheApplicationAuthorizationGate(): void
     {
-        $this->withRoutes([
-            ['GET', 'admin/auditlog', 'DashboardController::index', ['namespace' => 'AuditLog\Dashboard\Controllers']],
-            ['GET', 'admin/auditlog/(:num)', 'DashboardController::show/$1', ['namespace' => 'AuditLog\Dashboard\Controllers']],
-        ]);
         $config = config('AuditLog');
+        $config->dashboardRoutePrefix = 'admin/security/audit';
+        $routePrefix = $config->dashboardRoutePrefix;
+
+        $this->withRoutes([
+            ['GET', $routePrefix, 'DashboardController::index', ['namespace' => 'AuditLog\Dashboard\Controllers']],
+            ['GET', $routePrefix . '/(:num)', 'DashboardController::show/$1', ['namespace' => 'AuditLog\Dashboard\Controllers']],
+        ]);
 
         $this->assertFalse($config->dashboardEnabled);
-        $this->call('GET', 'admin/auditlog')->assertStatus(404);
+        $this->call('GET', $routePrefix)->assertStatus(404);
 
         $config->dashboardEnabled    = true;
         $config->dashboardAuthorizer = static fn (): bool => false;
-        $this->call('GET', 'admin/auditlog')->assertStatus(403);
+        $this->call('GET', $routePrefix)->assertStatus(403);
 
         $config->dashboardAuthorizer = static fn (): bool => true;
         $this->productModel()->insert(['name' => 'visible in dashboard']);
-        $response = $this->call('GET', 'admin/auditlog');
+        $response = $this->call('GET', $routePrefix);
 
         $response->assertStatus(200);
         $response->assertSee('audit_test_products');
+        $response->assertSee($routePrefix);
         $this->assertStringContainsString('no-store', $response->response()->getHeaderLine('Cache-Control'));
 
         $entry = service('auditLog')->search(['table_name' => 'audit_test_products'])[0];
-        $detail = $this->call('GET', 'admin/auditlog/' . $entry['id']);
+        $detail = $this->call('GET', $routePrefix . '/' . $entry['id']);
         $detail->assertStatus(200);
+        $detail->assertSee('Adicionado');
         $detail->assertSee('visible in dashboard');
+
+        $model = $this->productModel();
+        $id    = $model->insert(['name' => 'before-change']);
+        $model->update($id, ['name' => 'after-change']);
+        $updateEntry = service('auditLog')->search([
+            'action'     => 'update',
+            'table_name' => 'audit_test_products',
+        ])[0];
+        $updateDetail = $this->call('GET', $routePrefix . '/' . $updateEntry['id']);
+        $updateDetail->assertSee('Alterado');
+        $updateDetail->assertSee('before-change');
+        $updateDetail->assertSee('after-change');
+
+        $model->delete($id);
+        $deleteEntry = service('auditLog')->search([
+            'action'     => 'delete',
+            'table_name' => 'audit_test_products',
+        ])[0];
+        $deleteDetail = $this->call('GET', $routePrefix . '/' . $deleteEntry['id']);
+        $deleteDetail->assertSee('Removido');
 
         $this->productModel()->insert(['name' => '<b>unsafe markup</b>']);
         $escapedEntry = service('auditLog')->search(['table_name' => 'audit_test_products'])[0];
-        $escapedDetail = $this->call('GET', 'admin/auditlog/' . $escapedEntry['id']);
+        $escapedDetail = $this->call('GET', $routePrefix . '/' . $escapedEntry['id']);
         $this->assertStringNotContainsString('<b>unsafe markup</b>', $escapedDetail->response()->getBody());
         $this->assertStringContainsString('&lt;b&gt;unsafe markup&lt;/b&gt;', $escapedDetail->response()->getBody());
 
-        $invalidFilter = $this->call('GET', 'admin/auditlog', ['from' => '2026-02-31']);
+        $invalidFilter = $this->call('GET', $routePrefix, ['from' => '2026-02-31']);
         $invalidFilter->assertStatus(400);
         $invalidFilter->assertSee('YYYY-MM-DD');
     }
