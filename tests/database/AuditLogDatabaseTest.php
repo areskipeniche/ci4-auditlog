@@ -126,6 +126,8 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
             ->where('action', 'create')
             ->update(['created_at' => '2000-01-01 00:00:00']);
 
+        $this->assertSame(1, service('auditLog')->countExpired());
+        $this->assertCount(1, service('auditLog')->search(['action' => 'create']));
         $this->assertSame(1, service('auditLog')->pruneExpired());
         $this->assertSame([], service('auditLog')->search(['action' => 'create']));
     }

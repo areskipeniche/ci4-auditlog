@@ -85,6 +85,14 @@ final class AuditLogServiceTest extends CIUnitTestCase
         $service->pruneExpired($this->createMock(BaseConnection::class));
     }
 
+    public function testCountingExpiredEntriesRequiresExplicitRetentionConfiguration(): void
+    {
+        $service = new AuditLogService(new AuditLogConfig());
+
+        $this->expectException(\LogicException::class);
+        $service->countExpired($this->createMock(BaseConnection::class));
+    }
+
     public function testSettingsIntegrationExtendsTheOfficialDatabaseHandler(): void
     {
         $this->assertTrue(is_subclass_of(SettingsAuditDatabaseHandler::class, SettingsDatabaseHandler::class));

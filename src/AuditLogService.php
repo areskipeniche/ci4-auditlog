@@ -163,14 +163,7 @@ class AuditLogService
      */
     public function pruneExpired(?BaseConnection $db = null): int
     {
-        if ($this->config->retentionDays < 1) {
-            throw new LogicException('Configure a positive retentionDays value before pruning audit entries.');
-        }
-
-        $cutoff = (new DateTimeImmutable())
-            ->modify('-' . $this->config->retentionDays . ' days')
-            ->format('Y-m-d H:i:s');
-
+        $cutoff = $this->retentionCutoff();
         $db ??= db_connect($this->config->searchDatabaseGroup);
 
         if (! $db->table($this->config->tableName)->where('created_at <', $cutoff)->delete()) {
@@ -178,6 +171,21 @@ class AuditLogService
         }
 
         return $db->affectedRows();
+    }
+
+    /**
+     * Count audit entries that would be removed by retention cleanup.
+     *
+     * @throws LogicException when retention cleanup is not configured.
+     */
+    public function countExpired(?BaseConnection $db = null): int
+    {
+        $cutoff = $this->retentionCutoff();
+        $db ??= db_connect($this->config->searchDatabaseGroup);
+
+        return $db->table($this->config->tableName)
+            ->where('created_at <', $cutoff)
+            ->countAllResults();
     }
 
     /**
@@ -568,6 +576,17 @@ class AuditLogService
         }
 
         return $row;
+    }
+
+    private function retentionCutoff(): string
+    {
+        if ($this->config->retentionDays < 1) {
+            throw new LogicException('Configure a positive retentionDays value before pruning audit entries.');
+        }
+
+        return (new DateTimeImmutable())
+            ->modify('-' . $this->config->retentionDays . ' days')
+            ->format('Y-m-d H:i:s');
     }
 
     private function encode(mixed $value): string

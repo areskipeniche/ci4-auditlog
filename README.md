@@ -16,6 +16,11 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 
 ## Histórico de versões
 
+### v1.0.6
+
+- Corrige a origem dos arquivos usados para medir a cobertura de testes.
+- Adiciona o comando Spark `auditlog:prune` para limpar registros expirados conforme `retentionDays`, com opção `--dry-run` para simular a limpeza.
+
 ### v1.0.5
 
 - Permite configurar o prefixo das rotas do dashboard e usa o caminho configurado nos links internos.
@@ -66,7 +71,7 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areskipeniche/ci4-auditlog:^1.0.5
+composer require areskipeniche/ci4-auditlog:^1.0.6
 php spark migrate --all
 ```
 
@@ -140,7 +145,7 @@ As opções principais são:
 | `excludedFields` | Campos de senha, token, chave e segredo | Campos omitidos recursivamente dos snapshots. |
 | `excludedFieldsByTable` | `[]` | Campos adicionais omitidos recursivamente em tabelas específicas. |
 | `allowedFieldsByTable` | `[]` | Allowlist opcional de campos de primeiro nível por tabela; campos excluídos continuam prevalecendo. |
-| `retentionDays` | `0` | Dias de retenção. Zero desativa a limpeza; configure um valor positivo antes de chamar `pruneExpired()`. |
+| `retentionDays` | `0` | Dias de retenção. Zero desativa a limpeza; configure um valor positivo antes de chamar `pruneExpired()` ou o comando de limpeza. |
 | `overrideModelGenerators` | `true` | Desative para manter os templates `make:model` e `shield:model` definidos pela aplicação. |
 | `dashboardEnabled` | `false` | Habilita o dashboard opcional; as rotas também precisam ser registradas pela aplicação. |
 | `dashboardRoutePrefix` | `admin/auditlog` | Prefixo usado nos links do dashboard; registre as rotas da aplicação com o mesmo caminho. |
@@ -154,13 +159,25 @@ $model = model(ProductModel::class);
 $entries = service('auditLog')->search([], 100, $model->auditDatabase());
 ```
 
-Para limpar registros expirados, agende a chamada abaixo usando a política de execução da aplicação. A limpeza é explícita e nunca é executada automaticamente:
+Para verificar quantos registros expirados seriam removidos sem alterar os dados, execute:
+
+```bash
+php spark auditlog:prune --dry-run
+```
+
+Para fazer a limpeza, execute o mesmo comando sem a opção. Você pode agendá-lo pela política de execução da aplicação:
+
+```bash
+php spark auditlog:prune
+```
+
+O comando e o método abaixo são explícitos e nunca são executados automaticamente. Também é possível chamar o serviço diretamente:
 
 ```php
 $deletedRows = service('auditLog')->pruneExpired();
 ```
 
-O método usa `retentionDays` e `searchDatabaseGroup`; também aceita uma conexão como primeiro argumento. Com `retentionDays = 0`, ele lança `LogicException` em vez de apagar dados sem uma política configurada.
+O comando e os métodos usam `retentionDays` e `searchDatabaseGroup`; `countExpired()` e `pruneExpired()` também aceitam uma conexão como primeiro argumento. Com `retentionDays = 0`, o comando informa o erro e termina sem apagar dados; os métodos lançam `LogicException`.
 
 ## Dashboard administrativo
 

@@ -34,11 +34,12 @@
 
     <source>
         <include>
-            <directory suffix=".php">./app</directory>
+            <directory suffix=".php">./src</directory>
         </include>
         <exclude>
-            <directory suffix=".php">./app/Views</directory>
-            <file>./app/Config/Routes.php</file>
+            <directory suffix=".php">./src/Commands/Generators/Views</directory>
+            <directory suffix=".php">./src/Dashboard/Views</directory>
+            <directory suffix=".php">./src/Database/Migrations</directory>
         </exclude>
     </source>
 
