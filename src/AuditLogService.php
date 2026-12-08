@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace AuditLog;
 
 use AuditLog\Config\AuditLog as AuditLogConfig;
+use AuditLog\Database\RowLock;
 use CodeIgniter\Database\BaseConnection;
+use DateTimeImmutable;
 use InvalidArgumentException;
+use LogicException;
 use RuntimeException;
 use Throwable;
 
@@ -20,7 +23,8 @@ class AuditLogService
     {
         return in_array($action, $this->config->enabledActions, true)
             && $table !== $this->config->tableName
-            && ! in_array($table, $this->config->ignoredTables, true);
+            && ! in_array($table, $this->config->ignoredTables, true)
+            && ! in_array($action, $this->config->disabledActionsByTable[$table] ?? [], true);
     }
 
     /**
@@ -31,7 +35,7 @@ class AuditLogService
     public function record(
         string $action,
         string $table,
-        ?string $recordId,
+        int|string|null $recordId,
         array $oldValues,
         array $newValues,
         array $context,
@@ -49,14 +53,16 @@ class AuditLogService
      *
      * @param array<string, mixed> $newValues
      * @param array<string, mixed> $context
+     * @param array<string, mixed> $oldValues
      */
     public function recordCustomAction(
         string $action,
         string $table,
-        ?string $recordId,
+        int|string|null $recordId,
         array $newValues,
         array $context,
         BaseConnection $db,
+        array $oldValues = [],
     ): int {
         if (in_array($action, ['create', 'read', 'update', 'delete', 'revert'], true)) {
             throw new InvalidArgumentException('Use audit callbacks for built-in actions.');
@@ -70,7 +76,7 @@ class AuditLogService
             throw new InvalidArgumentException('The custom action is not enabled or its table is ignored.');
         }
 
-        return $this->store($action, $table, $recordId, [], $newValues, $context, $db);
+        return $this->store($action, $table, $recordId, $oldValues, $newValues, $context, $db);
     }
 
     /**
@@ -80,7 +86,7 @@ class AuditLogService
      *
      * @return list<array<string, mixed>>
      */
-    public function search(array $filters = [], int $limit = 100): array
+    public function search(array $filters = [], int $limit = 100, ?BaseConnection $db = null): array
     {
         if ($limit < 1 || $limit > 500) {
             throw new InvalidArgumentException('The audit search limit must be between 1 and 500.');
@@ -91,7 +97,7 @@ class AuditLogService
             throw new InvalidArgumentException('Unsupported audit search filter.');
         }
 
-        $query = db_connect()->table($this->config->tableName);
+        $query = ($db ?? db_connect($this->config->searchDatabaseGroup))->table($this->config->tableName);
         foreach ($filters as $field => $value) {
             $query->where($field, $value);
         }
@@ -108,11 +114,35 @@ class AuditLogService
     }
 
     /**
-     * Reverse a successful create, update, or delete using a matching AuditModel.
+     * Delete audit entries older than the configured retention period.
+     *
+     * @throws LogicException when retention cleanup is not configured.
+     */
+    public function pruneExpired(?BaseConnection $db = null): int
+    {
+        if ($this->config->retentionDays < 1) {
+            throw new LogicException('Configure a positive retentionDays value before pruning audit entries.');
+        }
+
+        $cutoff = (new DateTimeImmutable())
+            ->modify('-' . $this->config->retentionDays . ' days')
+            ->format('Y-m-d H:i:s');
+
+        $db ??= db_connect($this->config->searchDatabaseGroup);
+
+        if (! $db->table($this->config->tableName)->where('created_at <', $cutoff)->delete()) {
+            throw new RuntimeException('Unable to remove expired audit entries.');
+        }
+
+        return $db->affectedRows();
+    }
+
+    /**
+     * Reverse a successful create, update, or delete using a matching auditable model.
      *
      * @throws RuntimeException when the record has changed since it was audited.
      */
-    public function revert(int $auditId, AuditModel $model): int
+    public function revert(int $auditId, AuditableModelInterface $model): int
     {
         if (! in_array('revert', $this->config->enabledActions, true)) {
             throw new RuntimeException('The revert action is disabled.');
@@ -124,7 +154,10 @@ class AuditLogService
         }
 
         try {
-            $audit = $db->table($this->config->tableName)->where('id', $auditId)->get()->getRowArray();
+            $audit = RowLock::fetchOne(
+                $db,
+                $db->table($this->config->tableName)->where('id', $auditId),
+            );
             if ($audit === null) {
                 throw new RuntimeException('Audit entry not found.');
             }
@@ -146,7 +179,7 @@ class AuditLogService
             $table      = $model->auditTableName();
             $primaryKey = $model->auditPrimaryKey();
             $builder    = $db->table($table);
-            $current    = $builder->where($primaryKey, $recordId)->get()->getRowArray();
+            $current    = RowLock::fetchOne($db, $builder->where($primaryKey, $recordId));
             $oldValues  = $this->decode($audit['old_values']) ?? [];
             $newValues  = $this->decode($audit['new_values']) ?? [];
 
@@ -253,7 +286,7 @@ class AuditLogService
     private function store(
         string $action,
         string $table,
-        ?string $recordId,
+        int|string|null $recordId,
         array $oldValues,
         array $newValues,
         array $context,
@@ -264,12 +297,12 @@ class AuditLogService
         $inserted = $db->table($this->config->tableName)->insert([
             'action'       => $action,
             'table_name'   => $table,
-            'record_id'    => $recordId,
+            'record_id'    => $recordId === null ? null : (string) $recordId,
             'actor_id'     => isset($actor['id']) ? (string) $actor['id'] : null,
             'access_level' => $actor['access_level'] ?? null,
             'roles'        => $this->encode($actor['roles'] ?? []),
-            'old_values'   => $this->encode($this->sanitize($oldValues)),
-            'new_values'   => $this->encode($this->sanitize($newValues)),
+            'old_values'   => $this->encode($this->sanitize($oldValues, $table)),
+            'new_values'   => $this->encode($this->sanitize($newValues, $table)),
             'context'      => $this->encode($this->sanitize($context)),
             'created_at'   => date('Y-m-d H:i:s'),
             'reverted_at'  => null,
@@ -324,9 +357,48 @@ class AuditLogService
      *
      * @return array<string, mixed>
      */
-    private function sanitize(array $values): array
+    private function sanitize(array $values, ?string $table = null): array
     {
-        $excluded = array_map('strtolower', $this->config->excludedFields);
+        $excluded = array_map('strtolower', [
+            ...$this->config->excludedFields,
+            ...($table === null ? [] : ($this->config->excludedFieldsByTable[$table] ?? [])),
+        ]);
+        $allowed = $table !== null && array_key_exists($table, $this->config->allowedFieldsByTable)
+            ? array_map('strtolower', $this->config->allowedFieldsByTable[$table])
+            : null;
+        $filtered = [];
+
+        foreach ($values as $key => $value) {
+            if (is_string($key)) {
+                $normalizedKey = strtolower($key);
+                if (in_array($normalizedKey, $excluded, true)
+                    || ($allowed !== null && ! in_array($normalizedKey, $allowed, true))) {
+                    continue;
+                }
+            }
+
+            if (is_array($value)) {
+                $filtered[$key] = $this->sanitizeNested($value, $excluded);
+            } elseif (is_object($value)) {
+                $filtered[$key] = $this->sanitizeNested(get_object_vars($value), $excluded);
+            } elseif (is_resource($value)) {
+                $filtered[$key] = '[resource]';
+            } else {
+                $filtered[$key] = $value;
+            }
+        }
+
+        return $filtered;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     * @param list<string>         $excluded
+     *
+     * @return array<string, mixed>
+     */
+    private function sanitizeNested(array $values, array $excluded): array
+    {
         $filtered = [];
 
         foreach ($values as $key => $value) {
@@ -335,9 +407,9 @@ class AuditLogService
             }
 
             if (is_array($value)) {
-                $filtered[$key] = $this->sanitize($value);
+                $filtered[$key] = $this->sanitizeNested($value, $excluded);
             } elseif (is_object($value)) {
-                $filtered[$key] = $this->sanitize(get_object_vars($value));
+                $filtered[$key] = $this->sanitizeNested(get_object_vars($value), $excluded);
             } elseif (is_resource($value)) {
                 $filtered[$key] = '[resource]';
             } else {

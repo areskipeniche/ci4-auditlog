@@ -3,11 +3,20 @@
 use AuditLog\AuditLogService;
 use AuditLog\AuditModel;
 use AuditLog\AuditableModel;
+use AuditLog\AuditableModelInterface;
 use AuditLog\Config\AuditLog as AuditLogConfig;
+use AuditLog\Config\Registrar;
+use AuditLog\Database\RowLock;
+use AuditLog\Integrations\Settings\DatabaseHandler as SettingsAuditDatabaseHandler;
+use CodeIgniter\Config\Services;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Database\BaseResult;
 use CodeIgniter\Database\ConnectionInterface;
+use CodeIgniter\Entity\Entity;
 use CodeIgniter\Model;
 use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
+use CodeIgniter\Settings\Handlers\DatabaseHandler as SettingsDatabaseHandler;
 use CodeIgniter\Test\CIUnitTestCase;
 use Tests\Support\Models\AuditedShieldUserModel;
 
@@ -42,6 +51,73 @@ final class AuditLogServiceTest extends CIUnitTestCase
         $this->assertFalse($service->shouldRecord('create', 'products'));
         $this->assertFalse($service->shouldRecord('read', 'audit_logs'));
         $this->assertFalse($service->shouldRecord('read', 'audit_entries'));
+    }
+
+    public function testActionsCanBeDisabledForIndividualTables(): void
+    {
+        $config                        = new AuditLogConfig();
+        $config->disabledActionsByTable = ['users' => ['read']];
+        $service                       = new AuditLogService($config);
+
+        $this->assertFalse($service->shouldRecord('read', 'users'));
+        $this->assertTrue($service->shouldRecord('update', 'users'));
+        $this->assertTrue($service->shouldRecord('read', 'products'));
+    }
+
+    public function testModelGeneratorOverridesCanBeDisabled(): void
+    {
+        $config                         = config('AuditLog');
+        $previous                       = $config->overrideModelGenerators;
+        $config->overrideModelGenerators = false;
+
+        try {
+            $this->assertSame([], Registrar::Generators());
+        } finally {
+            $config->overrideModelGenerators = $previous;
+        }
+    }
+
+    public function testPruningRequiresExplicitRetentionConfiguration(): void
+    {
+        $service = new AuditLogService(new AuditLogConfig());
+
+        $this->expectException(\LogicException::class);
+        $service->pruneExpired($this->createMock(BaseConnection::class));
+    }
+
+    public function testSettingsIntegrationExtendsTheOfficialDatabaseHandler(): void
+    {
+        $this->assertTrue(is_subclass_of(SettingsAuditDatabaseHandler::class, SettingsDatabaseHandler::class));
+    }
+
+    public function testRowLockUsesEachSupportedDriversLockSyntax(): void
+    {
+        $queries = [
+            'MySQLi'  => 'SELECT * FROM `records` WHERE `id` = 1 FOR UPDATE',
+            'Postgre' => 'SELECT * FROM "records" WHERE "id" = 1 FOR UPDATE',
+            'OCI8'    => 'SELECT * FROM "records" WHERE "id" = 1 FOR UPDATE',
+            'SQLSRV'  => 'SELECT * FROM [records] WITH (UPDLOCK, ROWLOCK) WHERE [id] = 1',
+            'SQLite3' => 'SELECT * FROM "records" WHERE "id" = 1',
+        ];
+
+        foreach ($queries as $driver => $expectedSql) {
+            $db = $this->createMock(BaseConnection::class);
+            $db->method('__get')->with('DBDriver')->willReturn($driver);
+
+            $result = $this->createMock(BaseResult::class);
+            $result->method('getRowArray')->willReturn(['id' => 1]);
+            $db->expects($this->once())
+                ->method('query')
+                ->with($expectedSql)
+                ->willReturn($result);
+
+            $builder = $this->createMock(BaseBuilder::class);
+            $builder->method('getCompiledSelect')->willReturn(
+                str_replace([' FOR UPDATE', ' WITH (UPDLOCK, ROWLOCK)'], '', $expectedSql),
+            );
+
+            $this->assertSame(['id' => 1], RowLock::fetchOne($db, $builder), $driver);
+        }
     }
 
     public function testCustomActionsMustBeExplicitlyEnabled(): void
@@ -119,10 +195,64 @@ final class AuditLogServiceTest extends CIUnitTestCase
     {
         $this->assertTrue(is_subclass_of(AuditedShieldUserModel::class, ShieldUserModel::class));
         $this->assertContains(AuditableModel::class, class_uses(AuditedShieldUserModel::class));
+        $this->assertContains(AuditableModelInterface::class, class_implements(AuditedShieldUserModel::class));
+        $this->assertContains(AuditableModelInterface::class, class_implements(AuditModel::class));
         $this->assertSame(
             AuditedShieldUserModel::class,
             (new \ReflectionMethod(AuditedShieldUserModel::class, 'insert'))->getDeclaringClass()->getName(),
         );
+    }
+
+    public function testTraitBasedModelsCanBePassedToRevert(): void
+    {
+        $parameter = (new \ReflectionMethod(AuditLogService::class, 'revert'))->getParameters()[1];
+
+        $this->assertSame(AuditableModelInterface::class, $parameter->getType()->getName());
+    }
+
+    public function testAuditReadRecordsPrimaryKeyFromCodeIgniterEntity(): void
+    {
+        $service = $this->getMockBuilder(AuditLogService::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['shouldRecord', 'record'])
+            ->getMock();
+        $service->expects($this->once())
+            ->method('shouldRecord')
+            ->with('read', 'products')
+            ->willReturn(true);
+        $service->expects($this->once())
+            ->method('record')
+            ->with(
+                'read',
+                'products',
+                '42',
+                [],
+                [],
+                ['method' => 'find', 'record_ids' => ['42']],
+                $this->isInstanceOf(BaseConnection::class),
+            )
+            ->willReturn(1);
+        Services::injectMock('auditLog', $service);
+
+        $model = new class ($this->createMock(BaseConnection::class)) extends Model {
+            use AuditableModel;
+
+            protected $table = 'products';
+
+            /**
+             * @param array<string, mixed> $event
+             *
+             * @return array<string, mixed>
+             */
+            public function triggerAuditRead(array $event): array
+            {
+                return $this->auditRead($event);
+            }
+        };
+
+        $event = ['data' => new Entity(['id' => 42]), 'method' => 'find'];
+
+        $this->assertSame($event, $model->triggerAuditRead($event));
     }
 
     public function testShieldModelGeneratorUsesAuditableTemplate(): void
@@ -141,6 +271,7 @@ final class AuditLogServiceTest extends CIUnitTestCase
 
         token_get_all($source, TOKEN_PARSE);
         $this->assertStringContainsString('use AuditLog\AuditableModel;', $source);
+        $this->assertStringContainsString('implements AuditableModelInterface', $source);
     }
 
     public function testDefaultModelGeneratorUsesAuditModelAndKeepsOptions(): void

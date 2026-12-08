@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace {namespace};
 
 use AuditLog\AuditableModel;
+use AuditLog\AuditableModelInterface;
 use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
 
-class {class} extends ShieldUserModel
+class {class} extends ShieldUserModel implements AuditableModelInterface
 {
     use AuditableModel;
 

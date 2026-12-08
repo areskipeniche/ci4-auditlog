@@ -12,6 +12,18 @@ class AuditLog extends BaseConfig
     public string $tableName = 'audit_logs';
 
     /**
+     * Database group used by search and retention cleanup when no connection is passed.
+     */
+    public ?string $searchDatabaseGroup = null;
+
+    /**
+     * Disable selected actions for specific tables.
+     *
+     * @var array<string, list<string>>
+     */
+    public array $disabledActionsByTable = [];
+
+    /**
      * @var list<string>
      */
     public array $enabledActions = ['create', 'read', 'update', 'delete', 'revert'];
@@ -39,6 +51,30 @@ class AuditLog extends BaseConfig
         'private_key',
         'remember_token',
     ];
+
+    /**
+     * Additional sensitive fields to exclude for specific tables.
+     *
+     * @var array<string, list<string>>
+     */
+    public array $excludedFieldsByTable = [];
+
+    /**
+     * Optional top-level field allowlists for snapshots by table.
+     *
+     * @var array<string, list<string>>
+     */
+    public array $allowedFieldsByTable = [];
+
+    /**
+     * Number of days to retain audit entries. Zero disables cleanup.
+     */
+    public int $retentionDays = 0;
+
+    /**
+     * Whether package templates should override the CI4 model generators.
+     */
+    public bool $overrideModelGenerators = true;
 
     /**
      * Return an array with optional `id`, `access_level`, and `roles` keys.

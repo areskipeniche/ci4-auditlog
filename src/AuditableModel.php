@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace AuditLog;
 
+use AuditLog\Database\RowLock;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Entity\Entity;
 use InvalidArgumentException;
 use LogicException;
 use Throwable;
@@ -96,7 +98,9 @@ trait AuditableModel
         $ids  = [];
 
         foreach ($rows as $row) {
-            $values = is_object($row) ? get_object_vars($row) : $row;
+            $values = $row instanceof Entity
+                ? $row->toRawArray()
+                : (is_object($row) ? get_object_vars($row) : $row);
             if (is_array($values) && isset($values[$this->primaryKey])) {
                 $ids[] = (string) $values[$this->primaryKey];
             }
@@ -165,7 +169,7 @@ trait AuditableModel
         }
 
         foreach ((array) $ids as $id) {
-            $row = $this->findAuditRow($id);
+            $row = $this->findAuditRow($id, true);
             if ($row !== null) {
                 $this->auditSnapshots[(string) $id] = $row;
             }
@@ -220,7 +224,7 @@ trait AuditableModel
         }
 
         foreach ((array) $ids as $id) {
-            $row = $this->findAuditRow($id);
+            $row = $this->findAuditRow($id, true);
             if ($row !== null) {
                 $this->auditSnapshots[(string) $id] = $row;
             }
@@ -317,16 +321,16 @@ trait AuditableModel
     /**
      * @return array<string, mixed>|null
      */
-    private function findAuditRow(int|string|null $id): ?array
+    private function findAuditRow(int|string|null $id, bool $forUpdate = false): ?array
     {
         if ($id === null || $this->primaryKey === '') {
             return null;
         }
 
-        $row = $this->db->table($this->table)
-            ->where($this->primaryKey, $id)
-            ->get()
-            ->getRowArray();
+        $builder = $this->db->table($this->table)->where($this->primaryKey, $id);
+        $row     = $forUpdate
+            ? RowLock::fetchOne($this->db, $builder)
+            : $builder->get()->getRowArray();
 
         return $row === null ? null : $row;
     }

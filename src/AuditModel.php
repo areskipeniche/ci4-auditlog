@@ -11,7 +11,7 @@ use CodeIgniter\Validation\ValidationInterface;
 /**
  * Extend this model to record standard CI4 Model CRUD operations.
  */
-abstract class AuditModel extends Model
+abstract class AuditModel extends Model implements AuditableModelInterface
 {
     use AuditableModel;
 

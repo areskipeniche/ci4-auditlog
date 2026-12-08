@@ -16,6 +16,7 @@
     },
     "require-dev": {
         "codeigniter4/shield": "^1.5",
+        "codeigniter4/settings": "^2.4",
         "codeigniter4/translations": "^4.7",
         "fakerphp/faker": "^1.9",
         "mikey179/vfsstream": "^1.6",

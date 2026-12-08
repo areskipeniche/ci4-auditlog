@@ -8,6 +8,10 @@ class Registrar
 {
     public static function Generators(): array
     {
+        if (! config('AuditLog')->overrideModelGenerators) {
+            return [];
+        }
+
         return [
             'views' => [
                 'make:model'  => 'AuditLog\Commands\Generators\Views\model.tpl.php',

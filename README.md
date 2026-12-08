@@ -15,9 +15,20 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 
 ## Histórico de versões
 
+### v1.0.3
+
+- `revert()` também aceita models que implementam `AuditLog\AuditableModelInterface`; o template do Shield gera essa implementação automaticamente.
+- Leituras de models com retorno `CodeIgniter\Entity\Entity` agora registram corretamente os IDs consultados.
+- `search()` aceita uma conexão explícita e pode usar um `DBGroup` configurado; o README documenta as migrations em grupos adicionais.
+- Snapshots de atualização/exclusão e reversões usam bloqueio de linha nos drivers compatíveis.
+- Inclui testes de integração com banco para snapshots, busca, políticas por tabela, reversão, retenção e Settings.
+- Adiciona controles por tabela para desabilitar ações e limitar campos dos snapshots, além de limpeza explícita por retenção.
+- Adiciona um handler opcional para auditar gravações síncronas do CodeIgniter Settings.
+- Permite desativar a substituição dos templates `make:model` e `shield:model`.
+
 ### v1.0.2
 
-- `php spark make:model` passa a gerar models que estendem `AuditLog\AuditModel` por padrão, preservando as opções nativas do gerador.
+- `php spark make:model` passou a gerar models que estendem `AuditLog\AuditModel` por padrão, preservando as opções nativas do gerador.
 
 ### v1.0.1
 
@@ -25,94 +36,30 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 - `php spark shield:model` gera models com o trait `AuditLog\AuditableModel`, sem substituir os callbacks existentes do Shield.
 - Documenta a composição do trait com outros models baseados em `CodeIgniter\Model` e os limites de integrações feitas diretamente por Query Builder.
 
+### v1.0.0
+
+- Primeira versão do pacote, com auditoria CRUD e snapshots de valores em models que estendem `AuditLog\AuditModel`.
+- Registra IDs de leituras, ator e nível de acesso; inclui ações personalizadas, busca do histórico e reversão de operações compatíveis.
+- Inclui exclusão configurável de campos sensíveis dos snapshots.
+
 ## Requisitos
 
 - PHP 8.2 ou superior.
 - CodeIgniter 4.7 ou superior.
 - Banco configurado no projeto. Para rollback conjunto, as tabelas envolvidas devem usar engine transacional e a mesma conexão.
 
-## Publicar no GitHub e disponibilizar pelo Composer
-
-### 1. Configure o nome do pacote
-
-O nome declarado em `composer.json` é `areskipeniche/ci4-auditlog`, correspondente à conta `areskipeniche` no GitHub/Packagist.
-
-```json
-{
-    "name": "areskipeniche/ci4-auditlog",
-    "homepage": "https://github.com/areskipeniche/ci4-auditlog"
-}
-```
-
-### 2. Crie o repositório no GitHub
-
-Crie no GitHub o repositório `areskipeniche/ci4-auditlog`. No diretório do pacote, inicialize o Git (se ainda não estiver inicializado), faça o primeiro commit e envie:
-
-```bash
-git init -b main
-git add .
-git commit -m "Initial CodeIgniter audit log package"
-git remote add origin https://github.com/areskipeniche/ci4-auditlog.git
-git push -u origin main
-```
-
-Se o repositório já tiver commits, não execute novamente `git init`; configure o remoto e envie a branch existente.
-
-### 3. Registre o pacote no Packagist
-
-Um repositório GitHub, sozinho, não torna automaticamente o pacote disponível com `composer require`. Para a instalação mais simples:
-
-1. Entre em [packagist.org](https://packagist.org/) e conecte sua conta GitHub.
-2. Use **Submit** e informe a URL `https://github.com/areskipeniche/ci4-auditlog`.
-3. Configure a integração ou o webhook do Packagist para atualizar a versão quando houver novos pushes e tags.
-4. Confirme que o nome exibido no Packagist é o mesmo campo `name` de `composer.json`.
-
-Publique versões estáveis usando tags SemVer. Para preparar a v1.0.2:
-
-```bash
-git tag -a v1.0.2 -m "Release v1.0.2"
-git push origin main
-git push origin v1.0.2
-```
-
-Depois, um projeto poderá instalar a versão estável com:
-
-```bash
-composer require areskipeniche/ci4-auditlog:^1.0.2
-```
-
-### Instalar direto do GitHub, sem Packagist
-
-Também é possível declarar o repositório Git VCS no `composer.json` da aplicação:
-
-```json
-{
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/areskipeniche/ci4-auditlog"
-        }
-    ],
-    "require": {
-        "areskipeniche/ci4-auditlog": "^1.0.2"
-    }
-}
-```
-
-Essa opção funciona melhor com tags. Para testar uma branch ainda sem versão estável, use uma dependência como `"dev-main@dev"` e troque temporariamente a constraint por essa versão. Não é recomendado depender permanentemente de uma branch de desenvolvimento.
-
 ## Instalação em um projeto CodeIgniter 4
 
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areskipeniche/ci4-auditlog:^1.0.2
+composer require areskipeniche/ci4-auditlog:^1.0.3
 php spark migrate --all
 ```
 
 Use no comando Composer o nome efetivamente publicado, especialmente se você alterou o `vendor` no passo anterior. `migrate --all` executa as migrações da aplicação e dos pacotes descobertos pelo CI4. A descoberta de pacotes Composer deve estar habilitada em `Config\Modules` (`discoverInComposer = true`, padrão do CI4).
 
-Configure primeiro o banco da aplicação. Se o projeto usa um grupo de banco diferente para os modelos auditados, execute a migração nesse grupo também. A busca do pacote usa a conexão padrão; a reversão usa a conexão do modelo.
+Configure primeiro o banco da aplicação. Se o projeto usa um grupo de banco diferente para os models auditados, execute as migrations também nesse grupo, por exemplo `php spark migrate -g reporting --all`. A busca usa `searchDatabaseGroup` quando configurado; em aplicações com vários grupos, também é possível passar diretamente a conexão usada pelo model.
 
 ## Configuração do ator e das ações
 
@@ -140,6 +87,18 @@ class AuditLog extends AuditLogConfig
             'export',
         ];
 
+        $this->searchDatabaseGroup = 'default';
+        $this->disabledActionsByTable = [
+            'access_logs' => ['read'],
+        ];
+        $this->allowedFieldsByTable = [
+            'users' => ['id', 'name', 'status'],
+        ];
+        $this->excludedFieldsByTable = [
+            'users' => ['email'],
+        ];
+        $this->retentionDays = 365;
+
         $this->actorResolver = static function (): array {
             $user   = auth()->user();
             $groups = $user?->getGroups() ?? [];
@@ -161,10 +120,31 @@ As opções principais são:
 | Propriedade | Padrão | Uso |
 | --- | --- | --- |
 | `tableName` | `audit_logs` | Nome da tabela de auditoria; a migração usa esse valor. |
+| `searchDatabaseGroup` | `null` | Grupo usado por `search()` e pela limpeza de retenção quando nenhuma conexão é passada. |
 | `enabledActions` | `create`, `read`, `update`, `delete`, `revert` | Ações que serão registradas. Inclua aqui cada ação personalizada. |
 | `ignoredTables` | `audit_logs` | Tabelas que não devem ser auditadas. |
+| `disabledActionsByTable` | `[]` | Ações globais a desabilitar em tabelas específicas, por exemplo `['users' => ['read']]`. |
 | `excludedFields` | Campos de senha, token, chave e segredo | Campos omitidos recursivamente dos snapshots. |
+| `excludedFieldsByTable` | `[]` | Campos adicionais omitidos recursivamente em tabelas específicas. |
+| `allowedFieldsByTable` | `[]` | Allowlist opcional de campos de primeiro nível por tabela; campos excluídos continuam prevalecendo. |
+| `retentionDays` | `0` | Dias de retenção. Zero desativa a limpeza; configure um valor positivo antes de chamar `pruneExpired()`. |
+| `overrideModelGenerators` | `true` | Desative para manter os templates `make:model` e `shield:model` definidos pela aplicação. |
 | `actorResolver` | `null` | Closure que fornece ID, nível de acesso e grupos do ator atual. |
+
+`search()` aceita uma conexão opcional como terceiro argumento. Isso permite pesquisar no mesmo grupo usado por um model:
+
+```php
+$model = model(ProductModel::class);
+$entries = service('auditLog')->search([], 100, $model->auditDatabase());
+```
+
+Para limpar registros expirados, agende a chamada abaixo usando a política de execução da aplicação. A limpeza é explícita e nunca é executada automaticamente:
+
+```php
+$deletedRows = service('auditLog')->pruneExpired();
+```
+
+O método usa `retentionDays` e `searchDatabaseGroup`; também aceita uma conexão como primeiro argumento. Com `retentionDays = 0`, ele lança `LogicException` em vez de apagar dados sem uma política configurada.
 
 ## Habilitar auditoria em um modelo
 
@@ -185,7 +165,7 @@ class ProductModel extends AuditModel
 }
 ```
 
-Essa configuração é aplicada a novos models gerados enquanto o AuditLog estiver instalado. Models existentes não são alterados; faça-os estender `AuditLog\AuditModel` ou usar `AuditLog\AuditableModel`.
+Essa configuração é aplicada a novos models gerados enquanto o AuditLog estiver instalado. Models existentes não são alterados; faça-os estender `AuditLog\AuditModel` ou usar `AuditLog\AuditableModel`. Para manter templates próprios da aplicação, defina `$this->overrideModelGenerators = false` em `app/Config/AuditLog.php`.
 
 ## Integrar com CodeIgniter Shield e outros modelos de plugins
 
@@ -197,9 +177,10 @@ O comando `php spark shield:model UserModel` gera um model que já estende `Shie
 namespace App\Models;
 
 use AuditLog\AuditableModel;
+use AuditLog\AuditableModelInterface;
 use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
 
-class UserModel extends ShieldUserModel
+class UserModel extends ShieldUserModel implements AuditableModelInterface
 {
     use AuditableModel;
 
@@ -217,9 +198,37 @@ class UserModel extends ShieldUserModel
 
 O trait envolve o construtor herdado, preserva os callbacks existentes do Shield e acrescenta os callbacks de auditoria. Não é necessário alterar arquivos do vendor nem adicionar chamadas de auditoria a cada CRUD. Models Shield já gerados antes da instalação do AuditLog precisam receber `use AuditLog\AuditableModel;` manualmente. Se o model da aplicação definir seu próprio `__construct()`, chame `parent::__construct(...)` e, em seguida, `$this->initializeAuditLog()`.
 
-O mesmo trait pode ser usado em qualquer model de plugin que estenda `CodeIgniter\Model`, mantendo a herança original. Isso inclui outros models do Shield, desde que a aplicação configure e use esses models personalizados. O registro cobre somente a tabela daquele model; dados gravados por outros models continuam precisando da mesma integração.
+O mesmo trait pode ser usado em qualquer model de plugin que estenda `CodeIgniter\Model`, mantendo a herança original. Para permitir também a reversão, implemente `AuditLog\AuditableModelInterface`; o trait já fornece os métodos exigidos por essa interface. Isso inclui outros models do Shield, desde que a aplicação configure e use esses models personalizados. O registro cobre somente a tabela daquele model; dados gravados por outros models continuam precisando da mesma integração.
 
-Nem todo pacote oficial usa `Model`: por exemplo, o handler de banco do pacote Settings grava diretamente com Query Builder. Essas gravações não passam pelos callbacks de model. Para esse tipo de integração, registre a ação explicitamente com `service('auditLog')` ou implemente um adaptador específico.
+### Integrar com CodeIgniter Settings
+
+O handler opcional `AuditLog\Integrations\Settings\DatabaseHandler` audita `set()`, `setMany()`, `forget()` e `forgetMany()` do handler de banco do Settings. O pacote Settings precisa estar instalado; o AuditLog não o adiciona como dependência obrigatória.
+
+Configure o handler na classe `app/Config/Settings.php`:
+
+```php
+<?php
+
+namespace Config;
+
+use AuditLog\Integrations\Settings\DatabaseHandler as AuditLogSettingsHandler;
+use CodeIgniter\Settings\Config\Settings as BaseSettings;
+
+class Settings extends BaseSettings
+{
+    public $database = [
+        'class'       => AuditLogSettingsHandler::class,
+        'table'       => 'settings',
+        'group'       => 'default',
+        'writeable'   => true,
+        'deferWrites' => false,
+    ];
+}
+```
+
+Inclua `settings.set` e `settings.forget` em `enabledActions`. A tabela Settings e a tabela de auditoria devem usar o mesmo grupo de banco e uma engine transacional. `deferWrites` precisa permanecer desabilitado para que a alteração e o log sejam confirmados juntos. A operação `flush()` é recusada pelo handler auditado; use `forgetMany()` para remoções explícitas e registráveis. As ações personalizadas do Settings guardam valores anteriores e novos, mas não são revertidas automaticamente por `revert()`.
+
+Outros componentes que gravam diretamente por Query Builder continuam sem interceptação automática; use `recordCustomAction()` ou um adaptador específico para eles.
 
 As operações padrão ficam instrumentadas sem chamadas extras:
 
@@ -244,7 +253,7 @@ $products->update($id, ['price' => 179.90]);
 $products->delete($id);
 ```
 
-O log guarda os dados do registro, exceto os nomes de campos listados em `excludedFields`. Campos omitidos não podem ser restaurados. Não remova campos sensíveis da lista apenas para tornar uma reversão possível.
+O log guarda os dados do registro, exceto os nomes de campos listados em `excludedFields` e `excludedFieldsByTable`. `allowedFieldsByTable`, quando configurado, limita os campos de primeiro nível registrados para cada tabela. Campos omitidos não podem ser restaurados; não remova campos sensíveis da lista apenas para tornar uma reversão possível.
 
 ### O que é interceptado
 
@@ -279,6 +288,8 @@ $products->auditAction(
 
 O pacote não consegue inferir ações específicas do negócio: o código da aplicação deve chamar `auditAction()` explicitamente. Ações personalizadas não são revertidas automaticamente.
 
+Para registrar valores anteriores em uma ação personalizada sem usar `auditAction()`, passe-os como último argumento opcional de `recordCustomAction()`.
+
 ## Consultar o histórico
 
 `search()` devolve os registros mais recentes primeiro e aceita os filtros `action`, `table_name`, `record_id`, `actor_id` e `access_level`. O limite padrão é 100 e o máximo é 500:
@@ -301,7 +312,7 @@ O pacote não cria páginas ou rotas administrativas. Restrinja a consulta do hi
 
 ## Reverter uma operação
 
-`revert()` aceita o ID de um evento `create`, `update` ou `delete` e uma instância do `AuditModel` correspondente:
+`revert()` aceita o ID de um evento `create`, `update` ou `delete` e uma instância do model correspondente. Models que estendem `AuditModel` já implementam o contrato; models com o trait devem implementar `AuditableModelInterface`:
 
 ```php
 $reversalId = service('auditLog')->revert(
@@ -321,15 +332,24 @@ $reversalId = service('auditLog')->revert(
 ## Limites e cuidados
 
 - Somente modelos que estendem `AuditLog\AuditModel` ou usam `AuditLog\AuditableModel` são auditados.
+- Para reverter operações de um model que usa o trait, a classe também deve implementar `AuditLog\AuditableModelInterface`.
 - Escritas/leitura feitas diretamente por Query Builder ou SQL não são interceptadas.
 - `insertBatch()`, `updateBatch()`, `replace()` e atualizações/exclusões sem IDs explícitos são rejeitadas quando a ação correspondente está habilitada, pois não permitem snapshots seguros.
-- A busca usa a conexão padrão. A reversão usa a conexão configurada no modelo.
+- A busca e a limpeza usam `searchDatabaseGroup` ou a conexão explícita passada ao serviço; a reversão usa a conexão configurada no modelo.
+- Alterações, exclusões e reversões usam bloqueio explícito de linha em MySQLi, Postgre, OCI8 e SQLSRV. SQLite3 depende do bloqueio de escrita transacional da engine.
 - Para rollback consistente, as tabelas de negócio e de auditoria precisam usar uma engine transacional e a mesma conexão.
 - Campos excluídos não entram em snapshots, verificações de conflito ou reversões. Restrições de chave estrangeira e efeitos em cascata podem exigir tratamento específico da aplicação.
-- Defina autorização, retenção e proteção de acesso aos logs conforme a política do sistema.
+- A limpeza por retenção remove entradas antigas e, portanto, também remove o histórico de reversão dessas entradas.
+- Defina autorização e proteção de acesso aos logs conforme a política do sistema.
 
 ## Desenvolvimento e testes
 
 ```bash
 composer test
+```
+
+Os testes de banco requerem a extensão PHP `sqlite3`. Para executar somente os testes unitários sem coleta de cobertura:
+
+```bash
+vendor/bin/phpunit --no-coverage tests/unit
 ```
