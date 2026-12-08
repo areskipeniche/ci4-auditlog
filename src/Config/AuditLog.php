@@ -9,6 +9,15 @@ use Closure;
 
 class AuditLog extends BaseConfig
 {
+    public const SHIELD_AUDIT_ACTIONS = [
+        'login'             => 'shield.login',
+        'logout'            => 'shield.logout',
+        'failedLogin'       => 'shield.failed_login',
+        'register'          => 'shield.register',
+        'groupChanges'      => 'shield.group_changes',
+        'permissionChanges' => 'shield.permission_changes',
+    ];
+
     public string $tableName = 'audit_logs';
 
     /**
@@ -99,4 +108,11 @@ class AuditLog extends BaseConfig
      * @var Closure(): array{id?: int|string|null, access_level?: string|null, roles?: list<string>}|null
      */
     public ?Closure $actorResolver = null;
+
+    /**
+     * Shield events and user membership changes to audit.
+     *
+     * @var list<'login'|'logout'|'failedLogin'|'register'|'groupChanges'|'permissionChanges'>
+     */
+    public array $shieldAuditEvents = [];
 }

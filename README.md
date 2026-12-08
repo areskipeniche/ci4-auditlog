@@ -10,11 +10,17 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 - Snapshots anteriores e posteriores a alterações.
 - Resolvedor configurável para identidade, grupos e nível de acesso, sem dependência obrigatória de Shield.
 - Ações personalizadas e busca por ação, tabela, registro, ator e nível de acesso.
+- Integração opcional com eventos de autenticação e alterações de grupos/permissões do CodeIgniter Shield.
 - Reversão transacional de operações `create`, `update` e `delete`, com proteção contra sobrescrever dados alterados depois.
 - Exclusão de campos sensíveis dos snapshots por padrão.
 - Dashboard administrativo opcional e somente de leitura, com filtros, paginação e detalhes dos eventos.
 
 ## Histórico de versões
+
+### v1.0.7
+
+- Integra eventos de login, logout, falha de login e registro do CodeIgniter Shield com o histórico de auditoria.
+- Audita alterações de grupos e permissões de usuários Shield, preservando valores anteriores e novos na mesma transação.
 
 ### v1.0.6
 
@@ -71,7 +77,7 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areskipeniche/ci4-auditlog:^1.0.6
+composer require areskipeniche/ci4-auditlog:^1.0.7
 php spark migrate --all
 ```
 
@@ -151,6 +157,7 @@ As opções principais são:
 | `dashboardRoutePrefix` | `admin/auditlog` | Prefixo usado nos links do dashboard; registre as rotas da aplicação com o mesmo caminho. |
 | `dashboardAuthorizer` | `null` | Closure obrigatória que retorna `true` somente para usuários autorizados a visualizar os logs. |
 | `actorResolver` | `null` | Closure que fornece ID, nível de acesso e grupos do ator atual. |
+| `shieldAuditEvents` | `[]` | Eventos Shield opcionais: `login`, `logout`, `failedLogin`, `register`, `groupChanges` e `permissionChanges`. |
 
 `search()` aceita uma conexão opcional como terceiro argumento. Isso permite pesquisar no mesmo grupo usado por um model:
 
@@ -284,11 +291,14 @@ namespace App\Models;
 
 use AuditLog\AuditableModel;
 use AuditLog\AuditableModelInterface;
+use AuditLog\Integrations\Shield\AuditableUser;
 use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
 
 class UserModel extends ShieldUserModel implements AuditableModelInterface
 {
     use AuditableModel;
+
+    protected $returnType = AuditableUser::class;
 
     protected function initialize(): void
     {
@@ -302,9 +312,32 @@ class UserModel extends ShieldUserModel implements AuditableModelInterface
 }
 ```
 
-O trait envolve o construtor herdado, preserva os callbacks existentes do Shield e acrescenta os callbacks de auditoria. Não é necessário alterar arquivos do vendor nem adicionar chamadas de auditoria a cada CRUD. Models Shield já gerados antes da instalação do AuditLog precisam receber `use AuditLog\AuditableModel;` manualmente. Se o model da aplicação definir seu próprio `__construct()`, chame `parent::__construct(...)` e, em seguida, `$this->initializeAuditLog()`.
+O trait envolve o construtor herdado, preserva os callbacks existentes do Shield e acrescenta os callbacks de auditoria. Não é necessário alterar arquivos do vendor nem adicionar chamadas de auditoria a cada CRUD. Models Shield já gerados antes da instalação do AuditLog precisam receber `use AuditLog\AuditableModel;` manualmente. Para auditar também alterações de grupos e permissões, defina `protected $returnType = AuditLog\Integrations\Shield\AuditableUser::class;` nesses models. Se o model da aplicação definir seu próprio `__construct()`, chame `parent::__construct(...)` e, em seguida, `$this->initializeAuditLog()`.
 
 O mesmo trait pode ser usado em qualquer model de plugin que estenda `CodeIgniter\Model`, mantendo a herança original. Para permitir também a reversão, implemente `AuditLog\AuditableModelInterface`; o trait já fornece os métodos exigidos por essa interface. Isso inclui outros models do Shield, desde que a aplicação configure e use esses models personalizados. O registro cobre somente a tabela daquele model; dados gravados por outros models continuam precisando da mesma integração.
+
+### Auditar eventos de autenticação e autorização do Shield
+
+O Shield continua sendo uma dependência opcional; instale `codeigniter4/shield` na aplicação para usar esta integração. O pacote descobre automaticamente seus listeners quando a descoberta de eventos em pacotes Composer está habilitada (`Config\Modules::$discoverInComposer`, padrão do CodeIgniter 4). Ative somente os eventos que deseja auditar em `app/Config/AuditLog.php`:
+
+```php
+$this->shieldAuditEvents = [
+    'login',
+    'logout',
+    'failedLogin',
+    'register',
+    'groupChanges',
+    'permissionChanges',
+];
+```
+
+`login`, `logout`, `failedLogin` e `register` são eventos emitidos pelo Shield. Eles são registrados como `shield.login`, `shield.logout`, `shield.failed_login` e `shield.register`, usando a tabela e o nome de tabela de usuários configurados no Shield. Falhas de login guardam somente os campos `email`, `username` e `identifier` presentes no evento; senha e outros campos de credenciais não são armazenados.
+
+As operações CRUD da linha do usuário continuam sendo registradas pelo trait `AuditableModel`; `shieldAuditEvents` não substitui essa integração. Se o model também auditar CRUD, um cadastro pode gerar tanto a ação `create` quanto `shield.register`.
+
+`groupChanges` e `permissionChanges` registram snapshots anteriores e novos para chamadas `addGroup()`, `removeGroup()`, `syncGroups()`, `addPermission()`, `removePermission()` e `syncPermissions()` na entidade `AuditableUser`. O template `php spark shield:model` já configura essa entidade. Para models existentes, ajuste o `returnType` como mostrado acima. As ações ficam identificadas como `shield.group_changes` e `shield.permission_changes`.
+
+As ações selecionadas em `shieldAuditEvents` são habilitadas automaticamente, sem adicioná-las também a `enabledActions`. As alterações de associação a grupos e permissões e seus logs são confirmados na mesma transação. Por isso, a tabela de auditoria deve estar acessível pelo mesmo grupo de banco definido em `config('Auth')->DBGroup` para essa integração.
 
 ### Integrar com CodeIgniter Settings
 

@@ -7,6 +7,7 @@ use AuditLog\AuditableModelInterface;
 use AuditLog\Config\AuditLog as AuditLogConfig;
 use AuditLog\Config\Registrar;
 use AuditLog\Database\RowLock;
+use AuditLog\Integrations\Shield\AuditableUser;
 use AuditLog\Integrations\Settings\DatabaseHandler as SettingsAuditDatabaseHandler;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Database\BaseBuilder;
@@ -62,6 +63,30 @@ final class AuditLogServiceTest extends CIUnitTestCase
         $this->assertFalse($service->shouldRecord('read', 'users'));
         $this->assertTrue($service->shouldRecord('update', 'users'));
         $this->assertTrue($service->shouldRecord('read', 'products'));
+    }
+
+    public function testShieldAuditEventsEnableOnlyTheirMappedActions(): void
+    {
+        $config  = new AuditLogConfig();
+        $service = new AuditLogService($config);
+
+        $this->assertFalse($service->shouldRecord('shield.login', 'users'));
+
+        $config->shieldAuditEvents = ['login', 'groupChanges'];
+        $service                  = new AuditLogService($config);
+
+        $this->assertTrue($service->shouldRecord('shield.login', 'users'));
+        $this->assertTrue($service->shouldRecord('shield.group_changes', 'users'));
+        $this->assertFalse($service->shouldRecord('shield.logout', 'users'));
+    }
+
+    public function testUnsupportedShieldAuditEventsAreRejected(): void
+    {
+        $config                    = new AuditLogConfig();
+        $config->shieldAuditEvents = ['unknown'];
+
+        $this->expectException(\InvalidArgumentException::class);
+        new AuditLogService($config);
     }
 
     public function testModelGeneratorOverridesCanBeDisabled(): void
@@ -280,6 +305,8 @@ final class AuditLogServiceTest extends CIUnitTestCase
         token_get_all($source, TOKEN_PARSE);
         $this->assertStringContainsString('use AuditLog\AuditableModel;', $source);
         $this->assertStringContainsString('implements AuditableModelInterface', $source);
+        $this->assertStringContainsString('use AuditLog\Integrations\Shield\AuditableUser;', $source);
+        $this->assertStringContainsString('protected $returnType = AuditableUser::class;', $source);
     }
 
     public function testDefaultModelGeneratorUsesAuditModelAndKeepsOptions(): void

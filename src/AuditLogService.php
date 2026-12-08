@@ -18,11 +18,16 @@ class AuditLogService
 {
     public function __construct(private readonly AuditLogConfig $config)
     {
+        foreach ($this->config->shieldAuditEvents as $event) {
+            if (! is_string($event) || ! array_key_exists($event, AuditLogConfig::SHIELD_AUDIT_ACTIONS)) {
+                throw new InvalidArgumentException('Unsupported Shield audit event: ' . (is_scalar($event) ? (string) $event : get_debug_type($event)));
+            }
+        }
     }
 
     public function shouldRecord(string $action, string $table): bool
     {
-        return in_array($action, $this->config->enabledActions, true)
+        return $this->isActionEnabled($action)
             && $table !== $this->config->tableName
             && ! in_array($table, $this->config->ignoredTables, true)
             && ! in_array($action, $this->config->disabledActionsByTable[$table] ?? [], true);
@@ -587,6 +592,21 @@ class AuditLogService
         return (new DateTimeImmutable())
             ->modify('-' . $this->config->retentionDays . ' days')
             ->format('Y-m-d H:i:s');
+    }
+
+    private function isActionEnabled(string $action): bool
+    {
+        if (in_array($action, $this->config->enabledActions, true)) {
+            return true;
+        }
+
+        foreach ($this->config->shieldAuditEvents as $event) {
+            if ((AuditLogConfig::SHIELD_AUDIT_ACTIONS[$event] ?? null) === $action) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function encode(mixed $value): string
