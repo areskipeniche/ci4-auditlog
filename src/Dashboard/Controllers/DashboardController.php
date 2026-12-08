@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AuditLog\Dashboard\Controllers;
 
-use AuditLog\Config\AuditLog as AuditLogConfig;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use InvalidArgumentException;
@@ -129,7 +128,7 @@ class DashboardController extends Controller
 
     private function authorize(): ?ResponseInterface
     {
-        $config = config(AuditLogConfig::class);
+        $config = config('AuditLog');
         if (! $config->dashboardEnabled) {
             return $this->htmlResponse('Not found.', 404);
         }

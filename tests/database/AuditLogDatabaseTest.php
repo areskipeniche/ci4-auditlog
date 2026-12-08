@@ -1,7 +1,6 @@
 <?php
 
 use AuditLog\AuditModel;
-use AuditLog\Config\AuditLog as AuditLogConfig;
 use AuditLog\Integrations\Settings\DatabaseHandler as SettingsAuditDatabaseHandler;
 use CodeIgniter\Database\Config as Database;
 use CodeIgniter\Config\Services;
@@ -28,7 +27,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
     {
         parent::setUp();
 
-        $auditConfig = config(AuditLogConfig::class);
+        $auditConfig = config('AuditLog');
         $this->originalAuditConfig = [
             'searchDatabaseGroup' => $auditConfig->searchDatabaseGroup,
             'disabledActionsByTable' => $auditConfig->disabledActionsByTable,
@@ -54,7 +53,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
 
     protected function tearDown(): void
     {
-        $auditConfig = config(AuditLogConfig::class);
+        $auditConfig = config('AuditLog');
         $auditConfig->searchDatabaseGroup = $this->originalAuditConfig['searchDatabaseGroup'];
         $auditConfig->disabledActionsByTable = $this->originalAuditConfig['disabledActionsByTable'];
         $auditConfig->allowedFieldsByTable = $this->originalAuditConfig['allowedFieldsByTable'];
@@ -77,7 +76,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
 
     public function testAuditSnapshotsSearchFieldPoliciesAndReversalUseModelDatabase(): void
     {
-        $config = config(AuditLogConfig::class);
+        $config = config('AuditLog');
         $config->allowedFieldsByTable['audit_test_products'] = ['name'];
         Services::resetSingle('auditLog');
 
@@ -106,7 +105,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
 
     public function testPerTableReadControlsAndRetentionCleanup(): void
     {
-        $config = config(AuditLogConfig::class);
+        $config = config('AuditLog');
         $config->disabledActionsByTable['audit_test_products'] = ['read'];
         $config->retentionDays = 1;
         Services::resetSingle('auditLog');
@@ -140,7 +139,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
             'deferWrites' => false,
         ];
 
-        $config = config(AuditLogConfig::class);
+        $config = config('AuditLog');
         $config->enabledActions = [...$config->enabledActions, 'settings.set', 'settings.forget'];
         Services::resetSingle('auditLog');
 
@@ -204,7 +203,7 @@ final class AuditLogDatabaseTest extends CIUnitTestCase
             ['GET', 'admin/auditlog', 'DashboardController::index', ['namespace' => 'AuditLog\Dashboard\Controllers']],
             ['GET', 'admin/auditlog/(:num)', 'DashboardController::show/$1', ['namespace' => 'AuditLog\Dashboard\Controllers']],
         ]);
-        $config = config(AuditLogConfig::class);
+        $config = config('AuditLog');
 
         $this->assertFalse($config->dashboardEnabled);
         $this->call('GET', 'admin/auditlog')->assertStatus(404);

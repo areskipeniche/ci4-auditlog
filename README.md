@@ -188,6 +188,8 @@ class AuditLog extends BaseAuditLog
 
 O callback `dashboardAuthorizer` é obrigatório para liberar o acesso. Sem ele, ou se retornar `false`, o dashboard responde `403 Forbidden`. Se `dashboardEnabled` estiver `false`, responde `404 Not Found`.
 
+Se a resposta exibida for literalmente `Not found.`, o controller foi alcançado, mas `dashboardEnabled` está desativado na configuração carregada pela aplicação. Confirme se `app/Config/AuditLog.php` estende `AuditLog\Config\AuditLog` e define `$this->dashboardEnabled = true`. Se aparecer a página 404 padrão do CodeIgniter, confira se as rotas abaixo foram registradas.
+
 ### 2. Registre e proteja as rotas
 
 Em `app/Config/Routes.php`, registre as rotas. Com Shield, use o filtro `session` para exigir uma sessão autenticada; o callback acima também verifica o grupo `admin`:
