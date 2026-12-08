@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for /var/www/html/projects/auditlog/src</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="_css/bootstrap.min.css?v=10.1.16" rel="stylesheet" type="text/css">
+  <link href="_css/nv.d3.min.css?v=10.1.16" rel="stylesheet" type="text/css">
+  <link href="_css/style.css?v=10.1.16" rel="stylesheet" type="text/css">
+  <link href="_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="index.html">/var/www/html/projects/auditlog/src</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="AuditableModel.php.html#14">AuditLog\AuditableModel</a></td><td class="text-right">84%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="AuditableModel.php.html#14">AuditLog\AuditableModel</a></td><td class="text-right">112</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="AuditableModel.php.html#371"><abbr title="AuditLog\AuditableModel::runWriteTransaction">runWriteTransaction</abbr></a></td><td class="text-right">37%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#65"><abbr title="AuditLog\AuditableModel::insertBatch">insertBatch</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#74"><abbr title="AuditLog\AuditableModel::updateBatch">updateBatch</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#343"><abbr title="AuditLog\AuditableModel::validateAuditIds">validateAuditIds</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#154"><abbr title="AuditLog\AuditableModel::captureUpdate">captureUpdate</abbr></a></td><td class="text-right">69%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#209"><abbr title="AuditLog\AuditableModel::captureDelete">captureDelete</abbr></a></td><td class="text-right">69%</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#268"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::dashboardBaseUrl">dashboardBaseUrl</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#311"><abbr title="AuditLog\AuditableModel::replace">replace</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#158"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::encodeCsv">encodeCsv</abbr></a></td><td class="text-right">76%</td></tr>
+       <tr><td><a href="Integrations/Shield/AuditableUser.php.html#76"><abbr title="AuditLog\Integrations\Shield\AuditableUser::changeMembership">changeMembership</abbr></a></td><td class="text-right">84%</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#299"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::positiveIntegerQuery">positiveIntegerQuery</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#324"><abbr title="AuditLog\AuditableModel::findAuditRow">findAuditRow</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#130"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::exportRows">exportRows</abbr></a></td><td class="text-right">86%</td></tr>
+       <tr><td><a href="Integrations/Shield/ShieldEventListener.php.html#49"><abbr title="AuditLog\Integrations\Shield\ShieldEventListener::recordUserEvent">recordUserEvent</abbr></a></td><td class="text-right">87%</td></tr>
+       <tr><td><a href="AuditableModel.php.html#50"><abbr title="AuditLog\AuditableModel::delete">delete</abbr></a></td><td class="text-right">87%</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#60"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::show">show</abbr></a></td><td class="text-right">88%</td></tr>
+       <tr><td><a href="Integrations/Settings/DatabaseHandler.php.html#188"><abbr title="AuditLog\Integrations\Settings\DatabaseHandler::runAuditedWrite">runAuditedWrite</abbr></a></td><td class="text-right">88%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="AuditableModel.php.html#371"><abbr title="AuditLog\AuditableModel::runWriteTransaction">runWriteTransaction</abbr></a></td><td class="text-right">23</td></tr>
+       <tr><td><a href="Integrations/Shield/AuditableUser.php.html#76"><abbr title="AuditLog\Integrations\Shield\AuditableUser::changeMembership">changeMembership</abbr></a></td><td class="text-right">10</td></tr>
+       <tr><td><a href="Integrations/Settings/DatabaseHandler.php.html#188"><abbr title="AuditLog\Integrations\Settings\DatabaseHandler::runAuditedWrite">runAuditedWrite</abbr></a></td><td class="text-right">9</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#158"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::encodeCsv">encodeCsv</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="AuditableModel.php.html#154"><abbr title="AuditLog\AuditableModel::captureUpdate">captureUpdate</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="AuditableModel.php.html#209"><abbr title="AuditLog\AuditableModel::captureDelete">captureDelete</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#299"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::positiveIntegerQuery">positiveIntegerQuery</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="Integrations/Shield/ShieldEventListener.php.html#49"><abbr title="AuditLog\Integrations\Shield\ShieldEventListener::recordUserEvent">recordUserEvent</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="AuditableModel.php.html#343"><abbr title="AuditLog\AuditableModel::validateAuditIds">validateAuditIds</abbr></a></td><td class="text-right">5</td></tr>
+       <tr><td><a href="AuditableModel.php.html#324"><abbr title="AuditLog\AuditableModel::findAuditRow">findAuditRow</abbr></a></td><td class="text-right">5</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#60"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::show">show</abbr></a></td><td class="text-right">5</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#130"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::exportRows">exportRows</abbr></a></td><td class="text-right">4</td></tr>
+       <tr><td><a href="AuditableModel.php.html#50"><abbr title="AuditLog\AuditableModel::delete">delete</abbr></a></td><td class="text-right">4</td></tr>
+       <tr><td><a href="AuditableModel.php.html#311"><abbr title="AuditLog\AuditableModel::replace">replace</abbr></a></td><td class="text-right">3</td></tr>
+       <tr><td><a href="AuditableModel.php.html#65"><abbr title="AuditLog\AuditableModel::insertBatch">insertBatch</abbr></a></td><td class="text-right">2</td></tr>
+       <tr><td><a href="AuditableModel.php.html#74"><abbr title="AuditLog\AuditableModel::updateBatch">updateBatch</abbr></a></td><td class="text-right">2</td></tr>
+       <tr><td><a href="Dashboard/Controllers/DashboardController.php.html#268"><abbr title="AuditLog\Dashboard\Controllers\DashboardController::dashboardBaseUrl">dashboardBaseUrl</abbr></a></td><td class="text-right">2</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 10.1.16</a> using <a href="https://www.php.net/" target="_top">PHP 8.5.9</a> and <a href="https://phpunit.de/">PHPUnit 10.5.67</a> at Tue Dec 8 2:55:04 UTC 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="_js/jquery.min.js?v=10.1.16" type="text/javascript"></script>
+  <script src="_js/d3.min.js?v=10.1.16" type="text/javascript"></script>
+  <script src="_js/nv.d3.min.js?v=10.1.16" type="text/javascript"></script>
+  <script type="text/javascript">
+$(document).ready(function() {
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#classCoverageDistribution svg')
+      .datum(getCoverageDistributionData([0,0,0,0,0,0,0,0,0,1,4,8], "Class Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#methodCoverageDistribution svg')
+      .datum(getCoverageDistributionData([0,0,0,0,1,0,0,5,3,8,2,73], "Method Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getCoverageDistributionData(data, label) {
+    var labels = [
+      '0%',
+      '0-10%',
+      '10-20%',
+      '20-30%',
+      '30-40%',
+      '40-50%',
+      '50-60%',
+      '60-70%',
+      '70-80%',
+      '80-90%',
+      '90-100%',
+      '100%'
+    ];
+    var values = [];
+    $.each(labels, function(key) {
+      values.push({x: labels[key], y: data[key]});
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Cyclomatic Complexity');
+
+    d3.select('#classComplexity svg')
+      .datum(getComplexityData([[100,167,"<a href=\"AuditLogService.php.html#18\">AuditLog\\AuditLogService<\/a>"],[100,1,"<a href=\"AuditModel.php.html#14\">AuditLog\\AuditModel<\/a>"],[100,5,"<a href=\"Commands\/PruneAuditLog.php.html#11\">AuditLog\\Commands\\PruneAuditLog<\/a>"],[100,0,"<a href=\"Config\/AuditLog.php.html#10\">AuditLog\\Config\\AuditLog<\/a>"],[100,2,"<a href=\"Config\/Registrar.php.html#7\">AuditLog\\Config\\Registrar<\/a>"],[100,2,"<a href=\"Config\/Services.php.html#10\">AuditLog\\Config\\Services<\/a>"],[92.76315789473685,62,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#14\">AuditLog\\Dashboard\\Controllers\\DashboardController<\/a>"],[100,7,"<a href=\"Database\/RowLock.php.html#11\">AuditLog\\Database\\RowLock<\/a>"],[97.6923076923077,24,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#18\">AuditLog\\Integrations\\Settings\\DatabaseHandler<\/a>"],[93.05555555555556,18,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#11\">AuditLog\\Integrations\\Shield\\AuditableUser<\/a>"],[100,3,"<a href=\"Integrations\/Shield\/ShieldAuditLogger.php.html#11\">AuditLog\\Integrations\\Shield\\ShieldAuditLogger<\/a>"],[95.45454545454545,17,"<a href=\"Integrations\/Shield\/ShieldEventListener.php.html#9\">AuditLog\\Integrations\\Shield\\ShieldEventListener<\/a>"],[84.93975903614458,87,"<a href=\"AuditableModel.php.html#14\">AuditLog\\AuditableModel<\/a>"]], 'Class Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Method Complexity');
+
+    d3.select('#methodComplexity svg')
+      .datum(getComplexityData([[100,9,"<a href=\"AuditLogService.php.html#20\">AuditLog\\AuditLogService::__construct<\/a>"],[100,4,"<a href=\"AuditLogService.php.html#34\">AuditLog\\AuditLogService::shouldRecord<\/a>"],[100,2,"<a href=\"AuditLogService.php.html#47\">AuditLog\\AuditLogService::record<\/a>"],[100,4,"<a href=\"AuditLogService.php.html#70\">AuditLog\\AuditLogService::recordCustomAction<\/a>"],[100,3,"<a href=\"AuditLogService.php.html#101\">AuditLog\\AuditLogService::search<\/a>"],[100,4,"<a href=\"AuditLogService.php.html#122\">AuditLog\\AuditLogService::searchPage<\/a>"],[100,3,"<a href=\"AuditLogService.php.html#155\">AuditLog\\AuditLogService::findById<\/a>"],[100,2,"<a href=\"AuditLogService.php.html#175\">AuditLog\\AuditLogService::pruneExpired<\/a>"],[100,1,"<a href=\"AuditLogService.php.html#192\">AuditLog\\AuditLogService::countExpired<\/a>"],[100,42,"<a href=\"AuditLogService.php.html#207\">AuditLog\\AuditLogService::revert<\/a>"],[100,6,"<a href=\"AuditLogService.php.html#348\">AuditLog\\AuditLogService::store<\/a>"],[100,12,"<a href=\"AuditLogService.php.html#391\">AuditLog\\AuditLogService::actor<\/a>"],[100,12,"<a href=\"AuditLogService.php.html#427\">AuditLog\\AuditLogService::requestContext<\/a>"],[100,12,"<a href=\"AuditLogService.php.html#467\">AuditLog\\AuditLogService::sanitize<\/a>"],[100,7,"<a href=\"AuditLogService.php.html#507\">AuditLog\\AuditLogService::sanitizeNested<\/a>"],[100,4,"<a href=\"AuditLogService.php.html#534\">AuditLog\\AuditLogService::matches<\/a>"],[100,5,"<a href=\"AuditLogService.php.html#545\">AuditLog\\AuditLogService::sameValue<\/a>"],[100,4,"<a href=\"AuditLogService.php.html#562\">AuditLog\\AuditLogService::hasChangedValues<\/a>"],[100,11,"<a href=\"AuditLogService.php.html#576\">AuditLog\\AuditLogService::buildSearchQuery<\/a>"],[100,7,"<a href=\"AuditLogService.php.html#606\">AuditLog\\AuditLogService::validateDateFilter<\/a>"],[100,2,"<a href=\"AuditLogService.php.html#628\">AuditLog\\AuditLogService::decodeRow<\/a>"],[100,2,"<a href=\"AuditLogService.php.html#637\">AuditLog\\AuditLogService::retentionCutoff<\/a>"],[100,4,"<a href=\"AuditLogService.php.html#648\">AuditLog\\AuditLogService::isActionEnabled<\/a>"],[100,1,"<a href=\"AuditLogService.php.html#663\">AuditLog\\AuditLogService::encode<\/a>"],[100,4,"<a href=\"AuditLogService.php.html#671\">AuditLog\\AuditLogService::decode<\/a>"],[100,1,"<a href=\"AuditModel.php.html#18\">AuditLog\\AuditModel::__construct<\/a>"],[100,5,"<a href=\"Commands\/PruneAuditLog.php.html#22\">AuditLog\\Commands\\PruneAuditLog::run<\/a>"],[100,2,"<a href=\"Config\/Registrar.php.html#9\">AuditLog\\Config\\Registrar::Generators<\/a>"],[100,2,"<a href=\"Config\/Services.php.html#12\">AuditLog\\Config\\Services::auditLog<\/a>"],[100,3,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#34\">AuditLog\\Dashboard\\Controllers\\DashboardController::index<\/a>"],[88.23529411764706,5,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#60\">AuditLog\\Dashboard\\Controllers\\DashboardController::show<\/a>"],[100,1,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#88\">AuditLog\\Dashboard\\Controllers\\DashboardController::exportCsv<\/a>"],[100,1,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#93\">AuditLog\\Dashboard\\Controllers\\DashboardController::exportJson<\/a>"],[100,6,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#98\">AuditLog\\Dashboard\\Controllers\\DashboardController::export<\/a>"],[86.66666666666667,4,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#130\">AuditLog\\Dashboard\\Controllers\\DashboardController::exportRows<\/a>"],[76.47058823529412,7,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#158\">AuditLog\\Dashboard\\Controllers\\DashboardController::encodeCsv<\/a>"],[90,7,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#193\">AuditLog\\Dashboard\\Controllers\\DashboardController::csvCell<\/a>"],[100,1,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#216\">AuditLog\\Dashboard\\Controllers\\DashboardController::renderIndex<\/a>"],[100,9,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#243\">AuditLog\\Dashboard\\Controllers\\DashboardController::diffValues<\/a>"],[75,2,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#268\">AuditLog\\Dashboard\\Controllers\\DashboardController::dashboardBaseUrl<\/a>"],[100,5,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#281\">AuditLog\\Dashboard\\Controllers\\DashboardController::requestFilters<\/a>"],[85.71428571428571,6,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#299\">AuditLog\\Dashboard\\Controllers\\DashboardController::positiveIntegerQuery<\/a>"],[100,4,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#314\">AuditLog\\Dashboard\\Controllers\\DashboardController::authorize<\/a>"],[100,1,"<a href=\"Dashboard\/Controllers\/DashboardController.php.html#327\">AuditLog\\Dashboard\\Controllers\\DashboardController::htmlResponse<\/a>"],[100,7,"<a href=\"Database\/RowLock.php.html#21\">AuditLog\\Database\\RowLock::fetchOne<\/a>"],[100,2,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#26\">AuditLog\\Integrations\\Settings\\DatabaseHandler::__construct<\/a>"],[100,1,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#40\">AuditLog\\Integrations\\Settings\\DatabaseHandler::set<\/a>"],[100,4,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#61\">AuditLog\\Integrations\\Settings\\DatabaseHandler::setMany<\/a>"],[100,1,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#100\">AuditLog\\Integrations\\Settings\\DatabaseHandler::forget<\/a>"],[100,4,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#121\">AuditLog\\Integrations\\Settings\\DatabaseHandler::forgetMany<\/a>"],[100,1,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#160\">AuditLog\\Integrations\\Settings\\DatabaseHandler::flush<\/a>"],[100,2,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#168\">AuditLog\\Integrations\\Settings\\DatabaseHandler::storedSetting<\/a>"],[88.46153846153845,9,"<a href=\"Integrations\/Settings\/DatabaseHandler.php.html#188\">AuditLog\\Integrations\\Settings\\DatabaseHandler::runAuditedWrite<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#13\">AuditLog\\Integrations\\Shield\\AuditableUser::addGroup<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#23\">AuditLog\\Integrations\\Shield\\AuditableUser::removeGroup<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#33\">AuditLog\\Integrations\\Shield\\AuditableUser::syncGroups<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#43\">AuditLog\\Integrations\\Shield\\AuditableUser::addPermission<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#53\">AuditLog\\Integrations\\Shield\\AuditableUser::removePermission<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#63\">AuditLog\\Integrations\\Shield\\AuditableUser::syncPermissions<\/a>"],[84.375,10,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#76\">AuditLog\\Integrations\\Shield\\AuditableUser::changeMembership<\/a>"],[100,2,"<a href=\"Integrations\/Shield\/AuditableUser.php.html#137\">AuditLog\\Integrations\\Shield\\AuditableUser::membershipValues<\/a>"],[100,3,"<a href=\"Integrations\/Shield\/ShieldAuditLogger.php.html#18\">AuditLog\\Integrations\\Shield\\ShieldAuditLogger::record<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/ShieldEventListener.php.html#11\">AuditLog\\Integrations\\Shield\\ShieldEventListener::login<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/ShieldEventListener.php.html#16\">AuditLog\\Integrations\\Shield\\ShieldEventListener::logout<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/ShieldEventListener.php.html#21\">AuditLog\\Integrations\\Shield\\ShieldEventListener::register<\/a>"],[100,7,"<a href=\"Integrations\/Shield\/ShieldEventListener.php.html#26\">AuditLog\\Integrations\\Shield\\ShieldEventListener::failedLogin<\/a>"],[87.5,6,"<a href=\"Integrations\/Shield\/ShieldEventListener.php.html#49\">AuditLog\\Integrations\\Shield\\ShieldEventListener::recordUserEvent<\/a>"],[100,1,"<a href=\"Integrations\/Shield\/ShieldEventListener.php.html#68\">AuditLog\\Integrations\\Shield\\ShieldEventListener::isEnabled<\/a>"],[100,1,"<a href=\"AuditableModel.php.html#21\">AuditLog\\AuditableModel::__construct<\/a>"],[100,1,"<a href=\"AuditableModel.php.html#27\">AuditLog\\AuditableModel::insert<\/a>"],[100,4,"<a href=\"AuditableModel.php.html#35\">AuditLog\\AuditableModel::update<\/a>"],[87.5,4,"<a href=\"AuditableModel.php.html#50\">AuditLog\\AuditableModel::delete<\/a>"],[66.66666666666666,2,"<a href=\"AuditableModel.php.html#65\">AuditLog\\AuditableModel::insertBatch<\/a>"],[66.66666666666666,2,"<a href=\"AuditableModel.php.html#74\">AuditLog\\AuditableModel::updateBatch<\/a>"],[95.65217391304348,11,"<a href=\"AuditableModel.php.html#88\">AuditLog\\AuditableModel::auditRead<\/a>"],[100,4,"<a href=\"AuditableModel.php.html#129\">AuditLog\\AuditableModel::auditCreate<\/a>"],[69.23076923076923,6,"<a href=\"AuditableModel.php.html#154\">AuditLog\\AuditableModel::captureUpdate<\/a>"],[100,6,"<a href=\"AuditableModel.php.html#186\">AuditLog\\AuditableModel::auditUpdate<\/a>"],[69.23076923076923,6,"<a href=\"AuditableModel.php.html#209\">AuditLog\\AuditableModel::captureDelete<\/a>"],[100,6,"<a href=\"AuditableModel.php.html#241\">AuditLog\\AuditableModel::auditDelete<\/a>"],[100,2,"<a href=\"AuditableModel.php.html#271\">AuditLog\\AuditableModel::auditAction<\/a>"],[100,1,"<a href=\"AuditableModel.php.html#283\">AuditLog\\AuditableModel::auditTableName<\/a>"],[100,1,"<a href=\"AuditableModel.php.html#288\">AuditLog\\AuditableModel::auditPrimaryKey<\/a>"],[100,1,"<a href=\"AuditableModel.php.html#293\">AuditLog\\AuditableModel::auditDatabase<\/a>"],[100,3,"<a href=\"AuditableModel.php.html#301\">AuditLog\\AuditableModel::auditIsSoftDeleted<\/a>"],[75,3,"<a href=\"AuditableModel.php.html#311\">AuditLog\\AuditableModel::replace<\/a>"],[85.71428571428571,5,"<a href=\"AuditableModel.php.html#324\">AuditLog\\AuditableModel::findAuditRow<\/a>"],[100,2,"<a href=\"AuditableModel.php.html#338\">AuditLog\\AuditableModel::stringifyId<\/a>"],[66.66666666666666,5,"<a href=\"AuditableModel.php.html#343\">AuditLog\\AuditableModel::validateAuditIds<\/a>"],[100,1,"<a href=\"AuditableModel.php.html#352\">AuditLog\\AuditableModel::initializeAuditLog<\/a>"],[100,2,"<a href=\"AuditableModel.php.html#357\">AuditLog\\AuditableModel::registerAuditCallbacks<\/a>"],[37.5,8,"<a href=\"AuditableModel.php.html#371\">AuditLog\\AuditableModel::runWriteTransaction<\/a>"]], 'Method Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getComplexityData(data, label) {
+    var values = [];
+    $.each(data, function(key) {
+      var value = Math.round(data[key][0]*100) / 100;
+      values.push({
+        x: value,
+        y: data[key][1],
+        class: data[key][2],
+        size: 0.05,
+        shape: 'diamond'
+      });
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+});
+  </script>
+ </body>
+</html>

@@ -1,3 +1,0 @@
-Você é um desenvolvedor php com profundo conhecimento em criação de plugins para codeigniter 4.
-Considere a criação de um plugin que oportunize um sistema automático de auditoria por log personalizado, de modo que seja possível auditar o sistema por nível de acesso e, garantindo o registro automático das funções básicas de um crud (Create, Read, Update e Delete) - devendo guardar os dados originais e os novos dados, permitindo desfazer, se necessário.
-O sistema de auditlog deverá ser capaz de receber personalização de ações a serem registradas. 
