@@ -10,6 +10,7 @@ class Registrar
     {
         return [
             'views' => [
+                'make:model'  => 'AuditLog\Commands\Generators\Views\model.tpl.php',
                 'shield:model' => 'AuditLog\Commands\Generators\Views\shield-user-model.tpl.php',
             ],
         ];

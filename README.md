@@ -13,6 +13,12 @@ Pacote para registrar auditoria de operações de modelos em aplicações CodeIg
 - Reversão transacional de operações `create`, `update` e `delete`, com proteção contra sobrescrever dados alterados depois.
 - Exclusão de campos sensíveis dos snapshots por padrão.
 
+## Novidades da v1.0.2
+
+- `php spark make:model` passa a gerar models que estendem `AuditLog\AuditModel` por padrão, preservando as opções nativas do gerador.
+- `php spark shield:model` gera models com o trait `AuditLog\AuditableModel`, sem substituir os callbacks existentes do Shield.
+- `AuditLog\AuditableModel` pode ser composto com outros models compatíveis baseados em `CodeIgniter\Model`.
+
 ## Requisitos
 
 - PHP 8.2 ou superior.
@@ -55,17 +61,18 @@ Um repositório GitHub, sozinho, não torna automaticamente o pacote disponível
 3. Configure a integração ou o webhook do Packagist para atualizar a versão quando houver novos pushes e tags.
 4. Confirme que o nome exibido no Packagist é o mesmo campo `name` de `composer.json`.
 
-Publique versões estáveis usando tags SemVer. Por exemplo:
+Publique versões estáveis usando tags SemVer. Para preparar a v1.0.2:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag -a v1.0.2 -m "Release v1.0.2"
+git push origin main
+git push origin v1.0.2
 ```
 
 Depois, um projeto poderá instalar a versão estável com:
 
 ```bash
-composer require areskipeniche/ci4-auditlog:^1.0
+composer require areskipeniche/ci4-auditlog:^1.0.2
 ```
 
 ### Instalar direto do GitHub, sem Packagist
@@ -81,7 +88,7 @@ Também é possível declarar o repositório Git VCS no `composer.json` da aplic
         }
     ],
     "require": {
-        "areskipeniche/ci4-auditlog": "^1.0"
+        "areskipeniche/ci4-auditlog": "^1.0.2"
     }
 }
 ```
@@ -93,7 +100,7 @@ Essa opção funciona melhor com tags. Para testar uma branch ainda sem versão 
 Com o pacote publicado no Packagist:
 
 ```bash
-composer require areskipeniche/ci4-auditlog
+composer require areskipeniche/ci4-auditlog:^1.0.2
 php spark migrate --all
 ```
 
@@ -155,7 +162,7 @@ As opções principais são:
 
 ## Habilitar auditoria em um modelo
 
-Estenda `AuditLog\AuditModel` e configure a tabela, chave primária e campos permitidos normalmente:
+Com o pacote e a descoberta de registrars do CI4 habilitados (padrão), `php spark make:model ProductModel` gera o model estendendo `AuditLog\AuditModel`. As opções nativas `--table`, `--dbgroup` e `--return` continuam disponíveis. Configure os campos permitidos normalmente:
 
 ```php
 <?php
@@ -171,6 +178,8 @@ class ProductModel extends AuditModel
     protected $allowedFields = ['name', 'price'];
 }
 ```
+
+Essa configuração é aplicada a novos models gerados enquanto o AuditLog estiver instalado. Models existentes não são alterados; faça-os estender `AuditLog\AuditModel` ou usar `AuditLog\AuditableModel`.
 
 ## Integrar com CodeIgniter Shield e outros modelos de plugins
 

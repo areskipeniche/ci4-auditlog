@@ -143,6 +143,25 @@ final class AuditLogServiceTest extends CIUnitTestCase
         $this->assertStringContainsString('use AuditLog\AuditableModel;', $source);
     }
 
+    public function testDefaultModelGeneratorUsesAuditModelAndKeepsOptions(): void
+    {
+        $templateName = config('Generators')->views['make:model'];
+        $this->assertSame('AuditLog\Commands\Generators\Views\model.tpl.php', $templateName);
+
+        $template = view($templateName, ['dbGroup' => 'reporting'], ['debug' => false]);
+        $source   = str_replace(
+            ['<@php', '{namespace}', '{class}', '{dbGroup}', '{table}', '{return}'],
+            ['<?php', 'Tests\Support\Models', 'GeneratedProductModel', 'reporting', 'products', "'array'"],
+            $template,
+        );
+
+        token_get_all($source, TOKEN_PARSE);
+        $this->assertStringContainsString('class GeneratedProductModel extends AuditModel', $source);
+        $this->assertStringContainsString("protected \$DBGroup          = 'reporting';", $source);
+        $this->assertStringContainsString("protected \$table            = 'products';", $source);
+        $this->assertStringContainsString("protected \$returnType       = 'array';", $source);
+    }
+
     private function auditModel(): AuditModel
     {
         return new class ($this->createMock(ConnectionInterface::class)) extends AuditModel {
